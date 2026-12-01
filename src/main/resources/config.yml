@@ -26,10 +26,10 @@ backpack:
     prompt: "Pacote de texturas da Mochila (ícone e mochila nas costas)."
   back:
     enabled: true            # mochila visível nas costas (só Java com o pack; Bedrock não recebe esta parte)
-    distance: 0.27           # distância das costas
-    height: 1.10             # altura do centro da mochila
-    scale: 1.0
-    yaw-offset: 0            # se a mochila aparecer virada para dentro, use 180
+    distance: 0.30           # distância das costas
+    height: 1.20             # altura do centro da mochila
+    scale: 0.8               # tamanho do modelo
+    yaw-offset: 180          # 180 = olho de ender para fora. Se aparecer virada para dentro, use 0
   size: 27                   # slots da Mochila permanente dada a partir de agora (9 a 54, múltiplo de 9); quem já tem mantém o tamanho
 
 teleport:

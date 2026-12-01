@@ -26,7 +26,7 @@ Armazenamento próprio e fixo (27 slots por padrão, `backpack.size`), separado 
 
 ## Visual "Ender Backpack" (ícone próprio + mochila nas costas)
 Sem nada disso a Mochila é um Baú do Ender roxo e funciona normalmente. Para ficar com o visual das imagens (mochila preta com olho de ender
-verde e detalhes dourados), use os pacotes de `resourcepack/` (arte original desenhada para o servidor; `python3 resourcepack/build_pack.py` recria tudo).
+verde), use os pacotes de `resourcepack/`. A mochila nas costas usa o modelo e a textura do mod **Ender Pack** (Lupin e Jason13, domínio público/Unlicense; créditos e licença em `resourcepack/source/ender_pack/`); o ícone 16x16 é original. `python3 resourcepack/build_pack.py` recria tudo.
 
 | Arquivo (`resourcepack/dist/`) | Para quem | O que faz |
 |---|---|---|
@@ -37,9 +37,9 @@ verde e detalhes dourados), use os pacotes de `resourcepack/` (arte original des
 **Java**
 1. O pack precisa de um link direto. Depois do merge na `main`, serve este:
    `https://github.com/ElbsxS1/AsthenEssencials/raw/main/resourcepack/dist/AsthenEssentials-Pack.zip`
-2. No `config.yml` do plugin: `backpack.pack.enabled: true`, `url` com o link acima e `sha1: "22c3d403f87ec4d27f307201f2c6640ed9b60726"` (o mesmo valor de `AsthenEssentials-Pack.zip.sha1`). Reinicie.
+2. No `config.yml` do plugin: `backpack.pack.enabled: true`, `url` com o link acima e `sha1: "05a2df7bbdf34be2d59d4e43ecf57c1b6ebe1ee9"` (o mesmo valor de `AsthenEssentials-Pack.zip.sha1`). Reinicie.
 3. Ao entrar, o jogador recebe o pack. Quem não carregar o pack não vê a mochila nas costas dos outros (para não aparecer um cubo "modelo ausente"). `force: true` expulsa quem recusar.
-4. Se a mochila nas costas aparecer virada para dentro, use `backpack.back.yaw-offset: 180`; `distance`, `height` e `scale` ajustam a posição.
+4. Se a mochila nas costas aparecer virada para dentro, troque `backpack.back.yaw-offset` (padrão 180) para `0`; `distance`, `height` e `scale` ajustam a posição.
 
 **Bedrock (Geyser)**
 1. Copie `EnderBackpack-Bedrock.mcpack` para `plugins/Geyser-Spigot/packs/`.

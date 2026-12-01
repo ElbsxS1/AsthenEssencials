@@ -126,7 +126,7 @@ final class BackpackBack implements Listener {
     }
 
     private ItemDisplay spawn(Player p) {
-        double scale = plugin.getConfig().getDouble("backpack.back.scale", 1.0);
+        double scale = plugin.getConfig().getDouble("backpack.back.scale", 0.8);
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemMeta meta = stack.getItemMeta();
         meta.setItemModel(BACK_MODEL);
@@ -158,14 +158,14 @@ final class BackpackBack implements Listener {
 
     private void place(ItemDisplay d, Player p) {
         var cfg = plugin.getConfig();
-        double dist = cfg.getDouble("backpack.back.distance", 0.27);
-        double height = cfg.getDouble("backpack.back.height", 1.10) - (p.isSneaking() ? 0.15 : 0.0);
+        double dist = cfg.getDouble("backpack.back.distance", 0.30);
+        double height = cfg.getDouble("backpack.back.height", 1.20) - (p.isSneaking() ? 0.15 : 0.0);
         float yaw = yawOf(p);
         double rad = Math.toRadians(yaw);
         Location base = p.getLocation();
         // Minecraft yaw 0 looks toward +Z; the back is the opposite way
         Location at = base.clone().add(Math.sin(rad) * dist, height, -Math.cos(rad) * dist);
-        at.setYaw(yaw + (float) cfg.getDouble("backpack.back.yaw-offset", 0.0));
+        at.setYaw(yaw + (float) cfg.getDouble("backpack.back.yaw-offset", 180.0));
         at.setPitch(0f);
         d.teleport(at);
     }

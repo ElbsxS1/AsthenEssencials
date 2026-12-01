@@ -2,7 +2,7 @@
 """Builds the Ender Backpack packs (original pixel art, drawn here) from scratch.
 
 Outputs (next to this script, in ./dist):
-  AsthenEssentials-Pack.zip      Java resource pack (item icon + 3D backpack worn on the back)
+  AsthenEssentials-Pack.zip      Java resource pack (item icon + the Ender Pack 3D model worn on the back)
   EnderBackpack-Bedrock.mcpack   Bedrock pack with the item icon, for Geyser's `packs` folder
   geyser/asthenessentials_backpack.json   Geyser custom item mapping (goes in `custom_mappings`)
   AsthenEssentials-Pack.zip.sha1 SHA-1 of the Java pack (for the plugin's backpack.pack.sha1)
@@ -85,61 +85,15 @@ def make_icon():
     return im
 
 
-def make_back_texture():
-    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    px = im.load()
-    # body north face (0,0)-(8,11)
-    d.rectangle([0, 0, 7, 10], fill=BODY)
-    for x in range(8):
-        px[x, 0] = OUTLINE
-        px[x, 10] = OUTLINE
-    for y in range(11):
-        px[0, y] = OUTLINE
-        px[7, y] = OUTLINE
-    eye(px, 4, 6, 2, 1)
-    px[1, 3] = GOLD
-    px[6, 4] = GOLD
-    px[2, 9] = GOLD
-    px[5, 9] = GOLD
-    # flap north face (0,12)-(9,15.5)
-    d.rectangle([0, 12, 8, 15], fill=FLAP)
-    for x in range(9):
-        px[x, 15] = OUTLINE
-    for p in [(1, 13), (7, 13), (4, 14)]:
-        px[p] = GOLD
-    px[3, 13] = GOLD_L
-    px[5, 13] = GOLD_L
-    # plain black used by every other face (10,0)-(14,4)
-    d.rectangle([10, 0, 13, 3], fill=PLAIN)
-    # straps (16,0)-(18,4)
-    d.rectangle([16, 0, 17, 3], fill=STRAP)
-    return im
-
-
-def face(uv):
-    return {"uv": uv, "texture": "#0"}
+SOURCE = HERE / "source" / "ender_pack"
 
 
 def back_model():
-    plain = [10, 0, 14, 4]
-    strap = [16, 0, 18, 4]
-
-    def cube(frm, to, north, other):
-        f = {side: face(other) for side in ("east", "south", "west", "up", "down")}
-        f["north"] = face(north)
-        return {"from": frm, "to": to, "faces": f}
-
-    return {
-        "texture_size": [32, 32],
-        "textures": {"0": f"{NS}:item/backpack_back", "particle": f"{NS}:item/backpack_back"},
-        "elements": [
-            cube([4, 2, 6], [12, 13, 10], [0, 0, 8, 11], plain),
-            cube([3.5, 10, 5.5], [12.5, 13.5, 10.5], [0, 12, 9, 15.5], plain),
-            cube([5, 3, 10], [6.5, 12, 10.8], strap, strap),
-            cube([9.5, 3, 10], [11, 12, 10.8], strap, strap),
-        ],
-    }
+    """The Ender Pack model (Unlicense, see source/ender_pack/CREDITS.md) pointed at our texture."""
+    model = json.loads((SOURCE / "model.json").read_text(encoding="utf-8"))
+    model["textures"] = {"1": f"{NS}:item/backpack_back", "particle": "minecraft:block/obsidian"}
+    model.pop("groups", None)
+    return model
 
 
 def png(im):
@@ -148,12 +102,12 @@ def png(im):
     return b.getvalue()
 
 
-def build_java(icon, back):
+def build_java(icon):
     meta = {
         "pack": {
             "description": "AsthenEssentials - Ender Backpack",
-            "min_format": 46,
-            "max_format": 999,
+            "min_format": 101.0,   # same style/values as the Ender Pack mod for 26.1; max is open-ended
+            "max_format": 199.0,
         }
     }
     files = {
@@ -167,7 +121,7 @@ def build_java(icon, back):
             {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/backpack"}}, indent=2),
         f"assets/{NS}/models/item/backpack_back.json": json.dumps(back_model(), indent=2),
         f"assets/{NS}/textures/item/backpack.png": png(icon),
-        f"assets/{NS}/textures/item/backpack_back.png": png(back),
+        f"assets/{NS}/textures/item/backpack_back.png": (SOURCE / "texture.png").read_bytes(),
     }
     out = DIST / "AsthenEssentials-Pack.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -229,13 +183,12 @@ def build_mapping(base_item="minecraft:ender_chest"):
 
 def main():
     DIST.mkdir(exist_ok=True)
-    icon, back = make_icon(), make_back_texture()
-    build_java(icon, back)
+    icon = make_icon()
+    build_java(icon)
     build_bedrock(icon)
     build_mapping()
     # previews to eyeball the art
     icon.resize((256, 256), Image.NEAREST).save(DIST / "preview-icone.png")
-    back.resize((512, 512), Image.NEAREST).save(DIST / "preview-textura-costas.png")
     print("ok:", ", ".join(sorted(p.name for p in DIST.iterdir())))
 
 
