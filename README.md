@@ -14,6 +14,16 @@ Plugin **Paper 26.3** (Java 25): menu, homes, TPA, painel de administração e m
   `cancelar` volta. Espaços viram `_` ("Minha casa" vira `Minha_casa`); aceita letras com acento, números, `_` e `-`, até 24 caracteres.
   Nome repetido é recusado (não sobrescreve a home existente).
 
+## Mochila permanente — item **Mochila**
+Armazenamento próprio e fixo (27 slots por padrão, `backpack.size`), separado do inventário e do baú do ender. É um **item fixo**
+(Baú do Ender por padrão, `backpack.item.material`): **botão direito abre**. Também abre com `/mochila` e pelo botão **Minha mochila** do menu.
+- **O item é só a chave:** o conteúdo fica em `backpacks.json`, então **morrer não perde nada**. O item **não cai ao morrer** e volta ao renascer, ao entrar no servidor ou com `/mochila` (por isso `/clear` ou uma queda não o perdem). Só existe um por jogador; cópias extras são removidas.
+- **Fixo:** pode mudar de slot no próprio inventário, mas **não dá para largar** (Q ou arrastar para fora), guardar em **baú/baú do ender/funil**, pôr na grade de craft, em moldura ou armor stand, nem **colocar como bloco**. Não entra em receitas, fornalha ou bigorna. Não empilha.
+- **Uma por conta** (UUID). Vendida pelo Discord (DiscordKitBridge) e concedida pelo plugin; `/mochila conceder <jogador>` (op/console) faz o mesmo à mão.
+- Cada clique é gravado em disco no tick seguinte e ao fechar, então uma queda do servidor não traz de volta itens já tirados.
+- Se os dados de uma mochila estiverem ilegíveis, ela **não abre vazia** (isso apagaria o conteúdo): avisa o jogador e registra no console.
+- Funciona em qualquer mundo; no Bedrock abre como baú (via Geyser). Inventário cheio ao receber: libere um slot e use `/mochila`.
+
 ## Pedidos de teleporte (`/tpa`)
 - Quando alguém pede para ir até você, abre na hora um menu com **ACEITAR** e **NEGAR** (formulário no Bedrock, baú no Java).
   A mensagem com `/tpaccept` e `/tpdeny` continua aparecendo no chat também.
@@ -22,7 +32,7 @@ Plugin **Paper 26.3** (Java 25): menu, homes, TPA, painel de administração e m
 - **Espera entre pedidos:** cada jogador só pode mandar um `/tpa` a cada **10 segundos** (`teleport.tpa-request-cooldown-seconds`),
   vale para todos, inclusive operadores. Isso é separado do intervalo de 10s entre teleportes (`teleport.cooldown-seconds`).
 
-## Proteção dos itens especiais
+## Proteção dos itens especiais (Menu Asthen, Painel Admin e Mochila)
 O Menu Asthen (Estrela do Nether) e o Painel Admin (Vara de Blaze) não viram outra coisa: não entram em **receitas**
 (a estrela não vira sinalizador, a vara não vira pó de blaze), nem no **Crafter**, não servem de **combustível** de fornalha
 e não passam pela **bigorna**. Continuam podendo ser largados, guardados e carregados. Uma Estrela do Nether ou Vara de Blaze
@@ -66,8 +76,8 @@ o jogador para o bloco que ele olha. Bússolas do Menu Asthen da versão 0.3.0 s
 ## Comandos
 | Quem | Comandos |
 |---|---|
-| Todos | `/menu`, `/bussola`, `/sethome [nome]`, `/home [nome]`, `/delhome <nome>`, `/homes`, `/tpa <jogador>`, `/tpaccept`, `/tpdeny` |
-| Só operadores | `/adminitem`, `/painel`, `/kick`, `/ban`, `/tempban <jogador> <30m\|2h\|7d>`, `/unban`, `/mute [tempo]`, `/unmute`, `/aessentials reload\|setpickup\|removepickup` |
+| Todos | `/menu`, `/mochila`, `/bussola`, `/sethome [nome]`, `/home [nome]`, `/delhome <nome>`, `/homes`, `/tpa <jogador>`, `/tpaccept`, `/tpdeny` |
+| Só operadores | `/adminitem`, `/painel`, `/mochila conceder <jogador>`, `/kick`, `/ban`, `/tempban <jogador> <30m\|2h\|7d>`, `/unban`, `/mute [tempo]`, `/unmute`, `/aessentials reload\|setpickup\|removepickup` |
 
 - Máximo de **5 homes** por jogador (`homes.max`).
 - Teleportes têm **espera de 5s**, cancelada se o jogador se mexer (`teleport.warmup-seconds`), e intervalo de 10s entre um teleporte e outro.

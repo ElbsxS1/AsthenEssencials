@@ -28,6 +28,7 @@ public final class TestMain {
         pickups(dir);
         cooldowns();
         punish(dir);
+        backpacks(dir);
         System.out.println(pass + " ok, " + fail + " falhas");
         if (fail > 0) System.exit(1);
     }
@@ -146,5 +147,22 @@ public final class TestMain {
         Pickups again = new Pickups(f);
         check("pickup persisted", again.has("lobby", 10, 64, -5) && again.count() == 1);
         check("pickup remove", again.remove("lobby", 10, 64, -5) && !again.remove("lobby", 10, 64, -5) && again.count() == 0);
+    }
+
+    static void backpacks(Path d) {
+        Path f = d.resolve("backpacks.json");
+        Backpacks b = new Backpacks(f);
+        UUID u = UUID.randomUUID(), other = UUID.randomUUID();
+        check("bag none", !b.owns(u) && b.size(u) == 0 && b.data(u).isEmpty());
+        check("bag setData without bag refused", !b.setData(u, "xx") && !b.owns(u));
+        check("bag grant", b.grant(u, 27, 1L) == Backpacks.Grant.GRANTED && b.owns(u) && b.size(u) == 27);
+        check("bag second grant refused", b.grant(u, 54, 2L) == Backpacks.Grant.ALREADY_OWNED && b.size(u) == 27);
+        check("bag per account", !b.owns(other) && b.grant(other, 9, 3L) == Backpacks.Grant.GRANTED && b.count() == 2);
+        check("bag save contents", b.setData(u, "QUJD") && b.data(u).equals("QUJD") && b.data(other).isEmpty());
+        Backpacks again = new Backpacks(f);
+        check("bag persisted", again.owns(u) && again.data(u).equals("QUJD") && again.size(u) == 27 && again.size(other) == 9);
+        check("bag second grant refused after restart", again.grant(u, 27, 4L) == Backpacks.Grant.ALREADY_OWNED && again.data(u).equals("QUJD"));
+        check("bag size clamp", Backpacks.clamp(0) == 9 && Backpacks.clamp(10) == 18 && Backpacks.clamp(27) == 27 && Backpacks.clamp(500) == 54);
+        check("bag clear", again.setData(u, "") && again.data(u).isEmpty());
     }
 }
