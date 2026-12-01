@@ -21,16 +21,14 @@ import org.bukkit.inventory.ItemStack;
 final class ItemGuard implements Listener {
     private final MenuItem menuItem;
     private final AdminItem adminItem;
-    private final BackpackItem backpackItem;
 
-    ItemGuard(MenuItem menuItem, AdminItem adminItem, BackpackItem backpackItem) {
+    ItemGuard(MenuItem menuItem, AdminItem adminItem) {
         this.menuItem = menuItem;
         this.adminItem = adminItem;
-        this.backpackItem = backpackItem;
     }
 
     private boolean special(ItemStack it) {
-        return it != null && (menuItem.is(it) || adminItem.is(it) || backpackItem.is(it));
+        return it != null && (menuItem.is(it) || adminItem.is(it));
     }
 
     private boolean anySpecial(ItemStack[] items) {

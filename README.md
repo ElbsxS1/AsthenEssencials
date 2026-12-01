@@ -14,41 +14,6 @@ Plugin **Paper 26.3** (Java 25): menu, homes, TPA, painel de administração e m
   `cancelar` volta. Espaços viram `_` ("Minha casa" vira `Minha_casa`); aceita letras com acento, números, `_` e `-`, até 24 caracteres.
   Nome repetido é recusado (não sobrescreve a home existente).
 
-## Mochila permanente — item **Mochila**
-Armazenamento próprio e fixo (27 slots por padrão, `backpack.size`), separado do inventário e do baú do ender. É um **item fixo**
-(Baú do Ender por padrão, `backpack.item.material`): **botão direito abre**. Também abre com `/mochila` e pelo botão **Minha mochila** do menu.
-- **O item é só a chave:** o conteúdo fica em `backpacks.json`, então **morrer não perde nada**. O item **não cai ao morrer** e volta ao renascer, ao entrar no servidor ou com `/mochila` (por isso `/clear` ou uma queda não o perdem). Só existe um por jogador; cópias extras são removidas.
-- **Fixo:** pode mudar de slot no próprio inventário, mas **não dá para largar** (Q ou arrastar para fora), guardar em **baú/baú do ender/funil**, pôr na grade de craft, em moldura ou armor stand, nem **colocar como bloco**. Não entra em receitas, fornalha ou bigorna. Não empilha.
-- **Uma por conta** (UUID). Vendida pelo Discord (DiscordKitBridge) e concedida pelo plugin; `/mochila conceder <jogador>` (op/console) faz o mesmo à mão.
-- Cada clique é gravado em disco no tick seguinte e ao fechar, então uma queda do servidor não traz de volta itens já tirados.
-- Se os dados de uma mochila estiverem ilegíveis, ela **não abre vazia** (isso apagaria o conteúdo): avisa o jogador e registra no console.
-- Funciona em qualquer mundo; no Bedrock abre como baú (via Geyser). Inventário cheio ao receber: libere um slot e use `/mochila`.
-
-## Visual "Ender Backpack" (ícone próprio + mochila nas costas)
-Sem nada disso a Mochila é um Baú do Ender roxo e funciona normalmente. Para ficar com o visual das imagens (mochila preta com olho de ender
-verde), use os pacotes de `resourcepack/`. A mochila nas costas usa o modelo e a textura do mod **Ender Pack** (Lupin e Jason13, domínio público/Unlicense; créditos e licença em `resourcepack/source/ender_pack/`); o ícone 16x16 é original. `python3 resourcepack/build_pack.py` recria tudo.
-
-| Arquivo (`resourcepack/dist/`) | Para quem | O que faz |
-|---|---|---|
-| `AsthenEssentials-Pack.zip` | Java | ícone da Mochila + modelo 3D da mochila nas costas |
-| `EnderBackpack-Bedrock.mcpack` | Bedrock (Geyser) | ícone da Mochila no Bedrock |
-| `geyser/asthenessentials_backpack.json` | Bedrock (Geyser) | liga o item e a mochila nas costas ao Bedrock (com a extensão GeyserDisplayEntity) |
-
-**Java**
-1. O pack precisa de um link direto. Depois do merge na `main`, serve este:
-   `https://github.com/ElbsxS1/AsthenEssencials/raw/main/resourcepack/dist/AsthenEssentials-Pack.zip`
-2. No `config.yml` do plugin: `backpack.pack.enabled: true`, `url` com o link acima e `sha1: "05a2df7bbdf34be2d59d4e43ecf57c1b6ebe1ee9"` (o mesmo valor de `AsthenEssentials-Pack.zip.sha1`). Reinicie.
-3. Ao entrar, o jogador recebe o pack. Quem não carregar o pack não vê a mochila nas costas dos outros (para não aparecer um cubo "modelo ausente"). `force: true` expulsa quem recusar.
-4. Se a mochila nas costas aparecer virada para dentro, troque `backpack.back.yaw-offset` (padrão 180) para `0`; `distance`, `height` e `scale` ajustam a posição.
-
-**Bedrock (Geyser)**
-1. Copie `EnderBackpack-Bedrock.mcpack` para `plugins/Geyser-Spigot/packs/`.
-2. Copie `geyser/asthenessentials_backpack.json` para `plugins/Geyser-Spigot/custom_mappings/` (o arquivo assume `backpack.item.material: ENDER_CHEST`; se mudar o material, troque `minecraft:ender_chest` dentro dele).
-3. Confirme `enable-custom-content: true` na config do Geyser e reinicie.
-4. **Mochila nas costas no Bedrock:** o Geyser sozinho não mostra entidades de exibição. Para isso instale a extensão **GeyserDisplayEntity** (versão para o Geyser do servidor, a `latest` do repositório) na pasta de extensões do Geyser. O pacote `EnderBackpack-Bedrock.mcpack` já traz a geometria da mochila e o `asthenessentials_backpack.json` mapeia o item de costas. **Rascunho não testado:** a geometria usa UV em caixa (não é exata por face) e o mapeamento segue o formato v2 do Geyser; confira no jogo e me mande o log do Geyser se algo não aparecer. Desligue com `backpack.back.bedrock: false`.
-
-Em ambos, o título da janela vem de `backpack.title` (padrão `Ender Backpack`).
-
 ## Pedidos de teleporte (`/tpa`)
 - Quando alguém pede para ir até você, abre na hora um menu com **ACEITAR** e **NEGAR** (formulário no Bedrock, baú no Java).
   A mensagem com `/tpaccept` e `/tpdeny` continua aparecendo no chat também.
@@ -57,7 +22,7 @@ Em ambos, o título da janela vem de `backpack.title` (padrão `Ender Backpack`)
 - **Espera entre pedidos:** cada jogador só pode mandar um `/tpa` a cada **10 segundos** (`teleport.tpa-request-cooldown-seconds`),
   vale para todos, inclusive operadores. Isso é separado do intervalo de 10s entre teleportes (`teleport.cooldown-seconds`).
 
-## Proteção dos itens especiais (Menu Asthen, Painel Admin e Mochila)
+## Proteção dos itens especiais
 O Menu Asthen (Estrela do Nether) e o Painel Admin (Vara de Blaze) não viram outra coisa: não entram em **receitas**
 (a estrela não vira sinalizador, a vara não vira pó de blaze), nem no **Crafter**, não servem de **combustível** de fornalha
 e não passam pela **bigorna**. Continuam podendo ser largados, guardados e carregados. Uma Estrela do Nether ou Vara de Blaze
@@ -69,8 +34,7 @@ Item exclusivo de administradores (permissão `asthenessentials.admin`, padrão:
   `/painel` abre o painel direto, sem o item. Quem não é admin não consegue usar o item, e ele é removido do inventário quando
   o jogador entra no servidor sem a permissão (por exemplo, um ex-admin).
 - **Jogadores online** > escolher o jogador:
-  - **Ver inventário**, **Ver baú do ender** e **Ver mochila**: mostra tudo (inventário, hotbar, armadura, mão secundária, o baú do ender e a mochila permanente).
-    A mochila é a **mesma** que o dono usa (se ele estiver com ela aberta, vocês veem e mexem na mesma coisa) e o que você pega é salvo na hora. Jogador sem mochila: o botão avisa.
+  - **Ver inventário** e **Ver baú do ender**: mostra tudo (inventário, hotbar, armadura, mão secundária e o baú do ender).
     **Clicar em um item pega a pilha inteira** e leva para o seu inventário (armadura e espada também). Se o seu inventário
     estiver cheio, o que não couber volta para o jogador. Não dá para colocar nem trocar itens de lugar. Cada clique é conferido
     com o que o jogador tem **naquele momento**: se ele mexeu no inventário enquanto você olhava, a tela é atualizada e nada é
@@ -102,8 +66,8 @@ o jogador para o bloco que ele olha. Bússolas do Menu Asthen da versão 0.3.0 s
 ## Comandos
 | Quem | Comandos |
 |---|---|
-| Todos | `/menu`, `/mochila`, `/bussola`, `/sethome [nome]`, `/home [nome]`, `/delhome <nome>`, `/homes`, `/tpa <jogador>`, `/tpaccept`, `/tpdeny` |
-| Só operadores | `/adminitem`, `/painel`, `/mochila conceder <jogador>`, `/kick`, `/ban`, `/tempban <jogador> <30m\|2h\|7d>`, `/unban`, `/mute [tempo]`, `/unmute`, `/aessentials reload\|setpickup\|removepickup` |
+| Todos | `/menu`, `/bussola`, `/sethome [nome]`, `/home [nome]`, `/delhome <nome>`, `/homes`, `/tpa <jogador>`, `/tpaccept`, `/tpdeny` |
+| Só operadores | `/adminitem`, `/painel`, `/kick`, `/ban`, `/tempban <jogador> <30m\|2h\|7d>`, `/unban`, `/mute [tempo]`, `/unmute`, `/aessentials reload\|setpickup\|removepickup` |
 
 - Máximo de **5 homes** por jogador (`homes.max`).
 - Teleportes têm **espera de 5s**, cancelada se o jogador se mexer (`teleport.warmup-seconds`), e intervalo de 10s entre um teleporte e outro.
@@ -130,7 +94,7 @@ o jogador para o bloco que ele olha. Bússolas do Menu Asthen da versão 0.3.0 s
 - [ ] Menu Asthen na grade de craft com 9 estrelas/ouro etc. não oferece sinalizador; Painel Admin sozinho na grade não oferece pó de blaze (nem na grade 2x2, nem com shift-clique). Uma vara de blaze comum continua virando pó.
 - [ ] Painel Admin como combustível de fornalha: não queima. Menu Asthen/Painel Admin na bigorna: sem resultado.
 - [ ] `/adminitem` com op entrega o item; sem op dá "sem permissão". Botão direito abre o painel em qualquer mundo.
-- [ ] Painel > jogador > Ver inventário: clicar em item, armadura, espada e item da mão secundária passa para o seu inventário e some do jogador (dentro do jogo dele). O mesmo no Ver baú do ender e no Ver mochila (com o dono olhando a mochila ao mesmo tempo: some dos dois lados, sem duplicar).
+- [ ] Painel > jogador > Ver inventário: clicar em item, armadura, espada e item da mão secundária passa para o seu inventário e some do jogador (dentro do jogo dele). O mesmo no Ver baú do ender.
 - [ ] Com o seu inventário cheio, o que não couber volta para o jogador; com o jogador mexendo no inventário, a tela atualiza e nada duplica.
 - [ ] Não dá para colocar itens nem arrastar/mover na tela; Voltar funciona.
 - [ ] Painel > Banir 30 minutos com motivo: o jogador é expulso, não consegue entrar e a mensagem mostra tempo e motivo; aparece em Banidos e clicar remove.

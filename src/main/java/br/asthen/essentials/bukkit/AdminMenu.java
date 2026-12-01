@@ -63,7 +63,7 @@ final class AdminMenu {
         if (!allowed(p)) return;
         List<Menu.Entry> e = new ArrayList<>();
         e.add(new Menu.Entry("Jogadores online", Material.PLAYER_HEAD,
-                "Ver inventário, baú do ender e mochila,\nexpulsar, silenciar ou banir.", () -> openPlayers(p)));
+                "Ver inventário e baú do ender,\nexpulsar, silenciar ou banir.", () -> openPlayers(p)));
         e.add(new Menu.Entry("Banidos", Material.BARRIER, "Ver e remover banimentos.", () -> openPunished(p, Punishments.Kind.BAN)));
         e.add(new Menu.Entry("Silenciados", Material.BELL, "Ver e remover silenciamentos.", () -> openPunished(p, Punishments.Kind.MUTE)));
         plugin.menus().open(p, new Menu("Painel Admin", "Escolha uma opção:", e));
@@ -90,9 +90,6 @@ final class AdminMenu {
         List<Menu.Entry> e = new ArrayList<>();
         e.add(new Menu.Entry("Ver inventário", Material.CHEST, "Clique em um item para pegá-lo\n(armadura, espada, o que for).", () -> viewInventory(p, id)));
         e.add(new Menu.Entry("Ver baú do ender", Material.ENDER_CHEST, "Clique em um item para pegá-lo.", () -> viewEnder(p, id)));
-        e.add(new Menu.Entry("Ver mochila", Material.PURPLE_SHULKER_BOX,
-                plugin.backpacks().owns(t) ? "Clique em um item para pegá-lo\n(a mochila permanente do jogador)." : name + " não tem mochila.",
-                () -> viewBackpack(p, id)));
         if (!t.equals(p)) { // never punish yourself by accident
             if (plugin.punishments().active(Punishments.Kind.MUTE, id) != null) {
                 e.add(new Menu.Entry("Remover silêncio", Material.BELL, name + " já está silenciado.\nClique para liberar o chat.", () -> {
@@ -115,7 +112,7 @@ final class AdminMenu {
         Player t = online(p, id);
         if (t == null) return;
         plugin.getLogger().info(p.getName() + " abriu o inventário de " + t.getName());
-        InspectMenu.openInventory(plugin, p, t, () -> openPlayer(p, id));
+        InspectMenu.openInventory(p, t, () -> openPlayer(p, id));
     }
 
     private void viewEnder(Player p, UUID id) {
@@ -123,15 +120,7 @@ final class AdminMenu {
         Player t = online(p, id);
         if (t == null) return;
         plugin.getLogger().info(p.getName() + " abriu o baú do ender de " + t.getName());
-        InspectMenu.openEnder(plugin, p, t, () -> openPlayer(p, id));
-    }
-
-    private void viewBackpack(Player p, UUID id) {
-        if (!allowed(p)) return;
-        Player t = online(p, id);
-        if (t == null) return;
-        plugin.getLogger().info(p.getName() + " abriu a mochila de " + t.getName());
-        InspectMenu.openBackpack(plugin, p, t, () -> openPlayer(p, id));
+        InspectMenu.openEnder(p, t, () -> openPlayer(p, id));
     }
 
     // ------------------------------------------------------------------ kick

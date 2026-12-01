@@ -78,10 +78,6 @@ commands:
     description: Remove o silêncio.
     usage: /unmute <jogador>
     permission: asthenessentials.admin
-  mochila:
-    description: Abre a sua Mochila permanente (admin - /mochila conceder <jogador>).
-    usage: /mochila
-    permission: asthenessentials.backpack
   aessentials:
     description: Recarrega a configuração.
     usage: /aessentials <reload|setpickup|removepickup>
@@ -96,6 +92,4 @@ permissions:
   asthenessentials.home:
     default: true
   asthenessentials.tpa:
-    default: true
-  asthenessentials.backpack:
     default: true

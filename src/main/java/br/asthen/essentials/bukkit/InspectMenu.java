@@ -29,21 +29,13 @@ final class InspectMenu {
     static final class Holder implements InventoryHolder {
         final UUID target;
         final boolean ender;
-        final boolean backpack;
-        final int bagSize;
         final int backSlot;
         final Runnable back;
         private Inventory inventory;
 
         Holder(UUID target, boolean ender, int backSlot, Runnable back) {
-            this(target, ender, false, 0, backSlot, back);
-        }
-
-        Holder(UUID target, boolean ender, boolean backpack, int bagSize, int backSlot, Runnable back) {
             this.target = target;
             this.ender = ender;
-            this.backpack = backpack;
-            this.bagSize = bagSize;
             this.backSlot = backSlot;
             this.back = back;
         }
@@ -80,51 +72,26 @@ final class InspectMenu {
 
     // ------------------------------------------------------------------ opening
     /** Rows 1-3: inventory, row 4: hotbar, row 5: armor + off-hand, row 6: back button. */
-    static void openInventory(Plugin plugin, Player admin, Player target, Runnable back) {
+    static void openInventory(Player admin, Player target, Runnable back) {
         Holder holder = new Holder(target.getUniqueId(), false, 49, back);
         Inventory inv = Bukkit.createInventory(holder, 54, Component.text("Inventário de " + target.getName() + " (clique para pegar)"));
         holder.bind(inv);
-        fill(plugin, holder, target);
+        fill(holder, target);
         admin.openInventory(inv);
     }
 
-    static void openEnder(Plugin plugin, Player admin, Player target, Runnable back) {
+    static void openEnder(Player admin, Player target, Runnable back) {
         Holder holder = new Holder(target.getUniqueId(), true, 31, back);
         Inventory inv = Bukkit.createInventory(holder, 36, Component.text("Baú do Ender de " + target.getName() + " (clique para pegar)"));
         holder.bind(inv);
-        fill(plugin, holder, target);
-        admin.openInventory(inv);
-    }
-
-    /** The permanent backpack: same live inventory the owner uses. The back button needs a spare row (not for 54 slots). */
-    static void openBackpack(AsthenEssentials plugin, Player admin, Player target, Runnable back) {
-        int bag = plugin.backpacks().sizeOf(target.getUniqueId());
-        if (bag <= 0 || plugin.backpacks().live(target) == null) {
-            Msg.err(admin, target.getName() + " não tem mochila (ou ela não pôde ser lida; veja o console).");
-            return;
-        }
-        int total = Math.min(54, bag + 9);
-        int backSlot = bag + 9 <= 54 ? bag + 4 : -1;
-        Holder holder = new Holder(target.getUniqueId(), false, true, bag, backSlot, back);
-        Inventory inv = Bukkit.createInventory(holder, total, Component.text("Mochila de " + target.getName() + " (clique para pegar)"));
-        holder.bind(inv);
-        fill(plugin, holder, target);
+        fill(holder, target);
         admin.openInventory(inv);
     }
 
     // ------------------------------------------------------------------ drawing
-    private static void fill(Plugin plugin, Holder h, Player target) {
+    private static void fill(Holder h, Player target) {
         Inventory inv = h.inventory;
         inv.clear();
-        if (h.backpack) {
-            Inventory bag = ((AsthenEssentials) plugin).backpacks().live(target);
-            if (bag != null) {
-                for (int i = 0; i < h.bagSize && i < bag.getSize(); i++) inv.setItem(i, copy(bag.getItem(i)));
-            }
-            for (int s = h.bagSize; s < inv.getSize(); s++) inv.setItem(s, filler());
-            if (h.backSlot >= 0) inv.setItem(h.backSlot, backButton());
-            return;
-        }
         if (h.ender) {
             ItemStack[] contents = target.getEnderChest().getContents();
             for (int i = 0; i < 27 && i < contents.length; i++) inv.setItem(i, copy(contents[i]));
@@ -152,7 +119,6 @@ final class InspectMenu {
      * Player inventory indexes: 0-8 hotbar, 9-35 main, 36 boots, 37 leggings, 38 chestplate, 39 helmet, 40 off-hand.
      */
     private static int targetIndex(Holder h, int viewSlot) {
-        if (h.backpack) return viewSlot >= 0 && viewSlot < h.bagSize ? viewSlot : -1;
         if (h.ender) return viewSlot >= 0 && viewSlot < 27 ? viewSlot : -1;
         if (viewSlot >= 0 && viewSlot < 27) return 9 + viewSlot;
         if (viewSlot >= 27 && viewSlot < 36) return viewSlot - 27;
@@ -166,24 +132,11 @@ final class InspectMenu {
         };
     }
 
-    private static ItemStack read(Plugin plugin, Holder h, Player t, int idx) {
-        if (h.backpack) {
-            Inventory bag = ((AsthenEssentials) plugin).backpacks().live(t);
-            return bag == null ? null : bag.getItem(idx);
-        }
+    private static ItemStack read(Holder h, Player t, int idx) {
         return h.ender ? t.getEnderChest().getItem(idx) : t.getInventory().getItem(idx);
     }
 
-    private static void write(Plugin plugin, Holder h, Player t, int idx, ItemStack it) {
-        if (h.backpack) {
-            var bags = ((AsthenEssentials) plugin).backpacks();
-            Inventory bag = bags.live(t);
-            if (bag != null) {
-                bag.setItem(idx, it);
-                bags.persist(t.getUniqueId()); // saved at once: a crash cannot bring back what the admin took
-            }
-            return;
-        }
+    private static void write(Holder h, Player t, int idx, ItemStack it) {
         if (h.ender) t.getEnderChest().setItem(idx, it);
         else t.getInventory().setItem(idx, it);
     }
@@ -199,28 +152,28 @@ final class InspectMenu {
         }
         int idx = targetIndex(h, viewSlot);
         if (idx < 0) return;
-        ItemStack actual = read(plugin, h, t, idx);
+        ItemStack actual = read(h, t, idx);
         if (actual == null || actual.getType().isAir()) return;
 
         // The picture may be out of date (the player moved things meanwhile): never take what is not shown.
         if (!actual.equals(h.inventory.getItem(viewSlot))) {
-            fill(plugin, h, t);
+            fill(h, t);
             Msg.info(admin, "O conteúdo mudou, atualizei. Clique de novo para pegar.");
             return;
         }
 
         ItemStack taking = actual.clone();
-        write(plugin, h, t, idx, null);
+        write(h, t, idx, null);
         Map<Integer, ItemStack> left = admin.getInventory().addItem(taking);
         if (!left.isEmpty()) { // not everything fits: the rest goes back where it was
-            write(plugin, h, t, idx, left.values().iterator().next());
+            write(h, t, idx, left.values().iterator().next());
             Msg.err(admin, "Seu inventário está cheio.");
         }
         int moved = taking.getAmount() - (left.isEmpty() ? 0 : left.values().iterator().next().getAmount());
         if (moved > 0) {
             plugin.getLogger().info(admin.getName() + " pegou " + moved + "x " + taking.getType().name() + " do "
-                    + (h.backpack ? "mochila" : h.ender ? "baú do ender" : "inventário") + " de " + t.getName());
+                    + (h.ender ? "baú do ender" : "inventário") + " de " + t.getName());
         }
-        fill(plugin, h, t);
+        fill(h, t);
     }
 }
