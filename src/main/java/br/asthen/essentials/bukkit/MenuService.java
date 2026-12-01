@@ -71,6 +71,9 @@ final class MenuService {
         if (Bukkit.getPluginManager().getPlugin("LobbyGuard") != null) {
             e.add(new Menu.Entry("Voltar ao lobby", Material.ENDER_PEARL, "Volta ao lobby (fique parado 5s).", () -> run(p, "lob")));
         }
+        if (plugin.backpacks().owns(p)) {
+            e.add(new Menu.Entry("Minha mochila", Material.ENDER_CHEST, "Guarda seus itens. Nada se perde ao morrer.", () -> plugin.backpacks().open(p)));
+        }
         e.add(new Menu.Entry("Pedir teleporte", Material.PLAYER_HEAD, "Pedir para ir até um jogador.", () -> openPlayers(p)));
         e.add(new Menu.Entry("Configurações", Material.COMPARATOR, "Ajuste como o menu se comporta.", () -> openSettings(p)));
         open(p, new Menu("Menu Asthen", "Bem-vindo! O que você quer fazer?", e));

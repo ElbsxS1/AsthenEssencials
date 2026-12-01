@@ -1,5 +1,6 @@
 package br.asthen.essentials.bukkit;
 
+import br.asthen.essentials.core.Backpacks;
 import br.asthen.essentials.core.Cooldowns;
 import br.asthen.essentials.core.Pickups;
 import br.asthen.essentials.core.Places;
@@ -17,7 +18,7 @@ public final class AsthenEssentials extends JavaPlugin {
 
     private static final String[] COMMANDS = {"menu", "bussola", "adminitem", "painel", "sethome", "home", "delhome", "homes",
             "tpa", "tpaccept", "tpdeny", "kick", "ban", "tempban", "unban",
-            "mute", "unmute", "aessentials"};
+            "mute", "unmute", "aessentials", "mochila"};
 
     private Places places;
     private Pickups pickups;
@@ -31,6 +32,8 @@ public final class AsthenEssentials extends JavaPlugin {
     private AdminItem adminItem;
     private AdminMenu adminMenu;
     private Prompts prompts;
+    private BackpackService backpacks;
+    private BackpackItem backpackItem;
 
     @Override
     public void onEnable() {
@@ -47,6 +50,8 @@ public final class AsthenEssentials extends JavaPlugin {
         adminItem = new AdminItem(this);
         adminMenu = new AdminMenu(this);
         prompts = new Prompts(this);
+        backpackItem = new BackpackItem(this);
+        backpacks = new BackpackService(this, new Backpacks(data.resolve("backpacks.json")));
 
         Commands handler = new Commands(this);
         for (String name : COMMANDS) {
@@ -62,9 +67,32 @@ public final class AsthenEssentials extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
         getServer().getPluginManager().registerEvents(new MenuItemListener(this, menuItem), this);
         getServer().getPluginManager().registerEvents(new AdminItemListener(this, adminItem), this);
-        getServer().getPluginManager().registerEvents(new ItemGuard(menuItem, adminItem), this);
+        getServer().getPluginManager().registerEvents(new ItemGuard(menuItem, adminItem, backpackItem), this);
+        getServer().getPluginManager().registerEvents(new BackpackItemListener(this, backpackItem), this);
+        getServer().getPluginManager().registerEvents(backpacks, this);
         boolean floodgate = Bukkit.getPluginManager().getPlugin("floodgate") != null;
         getLogger().info("AsthenEssentials ativo. Menu Bedrock (Floodgate): " + (floodgate ? "sim" : "não, usando baú para todos"));
+    }
+
+    @Override
+    public void onDisable() {
+        if (backpacks != null) backpacks.shutdown();
+    }
+
+    /**
+     * Used by DiscordKitBridge (through reflection, so neither plugin needs the other to compile): gives the
+     * permanent backpack to an account. Returns "GRANTED" or "ALREADY_OWNED". Call it on the server thread.
+     */
+    public String grantBackpack(java.util.UUID id) {
+        return backpacks.grant(id).name();
+    }
+
+    BackpackItem backpackItem() {
+        return backpackItem;
+    }
+
+    BackpackService backpacks() {
+        return backpacks;
     }
 
     void reload() {
