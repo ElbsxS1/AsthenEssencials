@@ -24,6 +24,31 @@ Armazenamento próprio e fixo (27 slots por padrão, `backpack.size`), separado 
 - Se os dados de uma mochila estiverem ilegíveis, ela **não abre vazia** (isso apagaria o conteúdo): avisa o jogador e registra no console.
 - Funciona em qualquer mundo; no Bedrock abre como baú (via Geyser). Inventário cheio ao receber: libere um slot e use `/mochila`.
 
+## Visual "Ender Backpack" (ícone próprio + mochila nas costas)
+Sem nada disso a Mochila é um Baú do Ender roxo e funciona normalmente. Para ficar com o visual das imagens (mochila preta com olho de ender
+verde e detalhes dourados), use os pacotes de `resourcepack/` (arte original desenhada para o servidor; `python3 resourcepack/build_pack.py` recria tudo).
+
+| Arquivo (`resourcepack/dist/`) | Para quem | O que faz |
+|---|---|---|
+| `AsthenEssentials-Pack.zip` | Java | ícone da Mochila + modelo 3D da mochila nas costas |
+| `EnderBackpack-Bedrock.mcpack` | Bedrock (Geyser) | ícone da Mochila no Bedrock |
+| `geyser/asthenessentials_backpack.json` | Bedrock (Geyser) | liga o item do plugin ao ícone Bedrock |
+
+**Java**
+1. O pack precisa de um link direto. Depois do merge na `main`, serve este:
+   `https://github.com/ElbsxS1/AsthenEssencials/raw/main/resourcepack/dist/AsthenEssentials-Pack.zip`
+2. No `config.yml` do plugin: `backpack.pack.enabled: true`, `url` com o link acima e `sha1: "22c3d403f87ec4d27f307201f2c6640ed9b60726"` (o mesmo valor de `AsthenEssentials-Pack.zip.sha1`). Reinicie.
+3. Ao entrar, o jogador recebe o pack. Quem não carregar o pack não vê a mochila nas costas dos outros (para não aparecer um cubo "modelo ausente"). `force: true` expulsa quem recusar.
+4. Se a mochila nas costas aparecer virada para dentro, use `backpack.back.yaw-offset: 180`; `distance`, `height` e `scale` ajustam a posição.
+
+**Bedrock (Geyser)**
+1. Copie `EnderBackpack-Bedrock.mcpack` para `plugins/Geyser-Spigot/packs/`.
+2. Copie `geyser/asthenessentials_backpack.json` para `plugins/Geyser-Spigot/custom_mappings/` (o arquivo assume `backpack.item.material: ENDER_CHEST`; se mudar o material, troque `minecraft:ender_chest` dentro dele).
+3. Confirme `enable-custom-content: true` na config do Geyser e reinicie.
+4. **Limite do Geyser:** ele não repassa as entidades de exibição (display entities) ao Bedrock, então no Bedrock aparecem o **ícone** e o título "Ender Backpack", mas **não a mochila nas costas**. Existe uma extensão de terceiros, GeyserDisplayEntity, que promete isso; não foi testada aqui.
+
+Em ambos, o título da janela vem de `backpack.title` (padrão `Ender Backpack`).
+
 ## Pedidos de teleporte (`/tpa`)
 - Quando alguém pede para ir até você, abre na hora um menu com **ACEITAR** e **NEGAR** (formulário no Bedrock, baú no Java).
   A mensagem com `/tpaccept` e `/tpdeny` continua aparecendo no chat também.

@@ -2,7 +2,6 @@ package br.asthen.essentials.bukkit;
 
 import br.asthen.essentials.core.Backpacks;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -105,7 +104,7 @@ final class BackpackService implements Listener {
         Inventory inv = open.get(id);
         if (inv == null) {
             Holder holder = new Holder(id);
-            inv = Bukkit.createInventory(holder, store.size(id), Component.text("Mochila", NamedTextColor.DARK_PURPLE));
+            inv = Bukkit.createInventory(holder, store.size(id), Component.text(plugin.getConfig().getString("backpack.title", "Ender Backpack")));
             holder.inventory = inv;
             try {
                 String data = store.data(id);
