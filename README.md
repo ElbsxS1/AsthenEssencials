@@ -32,7 +32,7 @@ verde), use os pacotes de `resourcepack/`. A mochila nas costas usa o modelo e a
 |---|---|---|
 | `AsthenEssentials-Pack.zip` | Java | ícone da Mochila + modelo 3D da mochila nas costas |
 | `EnderBackpack-Bedrock.mcpack` | Bedrock (Geyser) | ícone da Mochila no Bedrock |
-| `geyser/asthenessentials_backpack.json` | Bedrock (Geyser) | liga o item do plugin ao ícone Bedrock |
+| `geyser/asthenessentials_backpack.json` | Bedrock (Geyser) | liga o item e a mochila nas costas ao Bedrock (com a extensão GeyserDisplayEntity) |
 
 **Java**
 1. O pack precisa de um link direto. Depois do merge na `main`, serve este:
@@ -45,7 +45,7 @@ verde), use os pacotes de `resourcepack/`. A mochila nas costas usa o modelo e a
 1. Copie `EnderBackpack-Bedrock.mcpack` para `plugins/Geyser-Spigot/packs/`.
 2. Copie `geyser/asthenessentials_backpack.json` para `plugins/Geyser-Spigot/custom_mappings/` (o arquivo assume `backpack.item.material: ENDER_CHEST`; se mudar o material, troque `minecraft:ender_chest` dentro dele).
 3. Confirme `enable-custom-content: true` na config do Geyser e reinicie.
-4. **Limite do Geyser:** ele não repassa as entidades de exibição (display entities) ao Bedrock, então no Bedrock aparecem o **ícone** e o título "Ender Backpack", mas **não a mochila nas costas**. Existe uma extensão de terceiros, GeyserDisplayEntity, que promete isso; não foi testada aqui.
+4. **Mochila nas costas no Bedrock:** o Geyser sozinho não mostra entidades de exibição. Para isso instale a extensão **GeyserDisplayEntity** (versão para o Geyser do servidor, a `latest` do repositório) na pasta de extensões do Geyser. O pacote `EnderBackpack-Bedrock.mcpack` já traz a geometria da mochila e o `asthenessentials_backpack.json` mapeia o item de costas. **Rascunho não testado:** a geometria usa UV em caixa (não é exata por face) e o mapeamento segue o formato v2 do Geyser; confira no jogo e me mande o log do Geyser se algo não aparecer. Desligue com `backpack.back.bedrock: false`.
 
 Em ambos, o título da janela vem de `backpack.title` (padrão `Ender Backpack`).
 

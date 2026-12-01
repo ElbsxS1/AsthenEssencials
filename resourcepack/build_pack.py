@@ -3,7 +3,7 @@
 
 Outputs (next to this script, in ./dist):
   AsthenEssentials-Pack.zip      Java resource pack (item icon + the Ender Pack 3D model worn on the back)
-  EnderBackpack-Bedrock.mcpack   Bedrock pack with the item icon, for Geyser's `packs` folder
+  EnderBackpack-Bedrock.mcpack   Bedrock pack: icon + backpack geometry, for Geyser's `packs` folder
   geyser/asthenessentials_backpack.json   Geyser custom item mapping (goes in `custom_mappings`)
   AsthenEssentials-Pack.zip.sha1 SHA-1 of the Java pack (for the plugin's backpack.pack.sha1)
 
@@ -132,11 +132,13 @@ def build_java(icon):
 
 
 def build_bedrock(icon):
+    geo = bedrock_geometry()
+    back_tex = (SOURCE / "texture.png").read_bytes()
     manifest = {
         "format_version": 2,
         "header": {
             "name": "Ender Backpack (AsthenEssentials)",
-            "description": "Icone da Mochila para jogadores Bedrock (Geyser)",
+            "description": "Mochila (icone e modelo nas costas) para jogadores Bedrock via Geyser",
             "uuid": "5b0d2c1e-7a3f-4c68-9e21-a4d7c3b8f001",
             "version": [1, 0, 0],
             "min_engine_version": [1, 20, 0],
@@ -150,30 +152,85 @@ def build_bedrock(icon):
     item_texture = {
         "resource_pack_name": NS,
         "texture_name": "atlas.items",
-        "texture_data": {"ender_backpack": {"textures": "textures/items/ender_backpack"}},
+        "texture_data": {
+            "ender_backpack": {"textures": "textures/items/ender_backpack"},
+            "asthen_backpack": {"textures": "textures/models/asthen_backpack"},
+        },
     }
     files = {
         "manifest.json": json.dumps(manifest, indent=2),
         "pack_icon.png": png(icon.resize((128, 128), Image.NEAREST)),
         "textures/item_texture.json": json.dumps(item_texture, indent=2),
         "textures/items/ender_backpack.png": png(icon),
+        "models/asthen_backpack.geo.json": json.dumps(geo, indent=2),
+        "textures/models/asthen_backpack.png": back_tex,
     }
     with zipfile.ZipFile(DIST / "EnderBackpack-Bedrock.mcpack", "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
             z.writestr(zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0)), data)
 
 
+def bedrock_geometry():
+    """Ender Pack model -> Bedrock geometry (1.12.0). Rotation -180 on Y is baked in; coordinates use Bedrock's
+    entity space (front = +z). UV is the north face's rectangle, which keeps the layout close but is NOT
+    per-face exact (Bedrock box UV can't store six different faces). Test in game."""
+    model = json.loads((SOURCE / "model.json").read_text(encoding="utf-8"))
+    bones = []
+    for i, el in enumerate(model["elements"]):
+        x1, y1, z1 = el["from"]
+        x2, y2, z2 = el["to"]
+        # bake the element's -180 Y rotation around (x=8, z=7): x' = 16 - x, z' = 14 - z
+        bx1, bx2 = 16 - x2, 16 - x1
+        bz1, bz2 = 14 - z2, 14 - z1
+        dx, dy, dz = bx2 - bx1, y2 - y1, bz2 - bz1
+        face = el["faces"].get("north") or el["faces"].get("south")
+        u1, v1 = (face["uv"][0] * 4, face["uv"][1] * 4) if face else (0, 0)
+        origin = [bx1 - 8, y1, 8 - bz2]          # Bedrock: x centred, z flipped so the front faces +z
+        bones.append({
+            "name": f"part{i}",
+            "pivot": [0, 0, 0],
+            "cubes": [{
+                "origin": origin,
+                "size": [dx, dy, dz],
+                "uv": [round(u1 - dz, 2), round(v1 - dz, 2)],
+            }],
+        })
+    return {
+        "format_version": "1.12.0",
+        "minecraft:geometry": [{
+            "description": {
+                "identifier": "geometry.asthen_backpack",
+                "texture_width": 64,
+                "texture_height": 64,
+                "visible_bounds_width": 2,
+                "visible_bounds_height": 2,
+                "visible_bounds_offset": [0, 1, 0],
+            },
+            "bones": [{"name": "backpack", "pivot": [0, 0, 0]}] + [dict(b, parent="backpack") for b in bones],
+        }],
+    }
+
+
 def build_mapping(base_item="minecraft:ender_chest"):
     mapping = {
         "format_version": 2,
         "items": {
+            # the item the player holds: icon + title
             base_item: [{
                 "type": "definition",
                 "model": f"{NS}:backpack",
                 "bedrock_identifier": f"{NS}:ender_backpack",
                 "display_name": "Mochila",
                 "bedrock_options": {"icon": "ender_backpack", "allow_offhand": True},
-            }]
+            }],
+            # the item display worn on the back (BackpackBack spawns PAPER with this model)
+            "minecraft:paper": [{
+                "type": "definition",
+                "model": f"{NS}:backpack_back",
+                "bedrock_identifier": f"{NS}:backpack_back",
+                "display_name": "Mochila (costas)",
+                "bedrock_options": {"geometry": "geometry.asthen_backpack", "texture": "asthen_backpack", "allow_offhand": False},
+            }],
         },
     }
     out = DIST / "geyser"

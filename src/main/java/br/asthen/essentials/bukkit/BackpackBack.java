@@ -61,6 +61,10 @@ final class BackpackBack implements Listener {
         return plugin.getConfig().getBoolean("backpack.pack.enabled", false);
     }
 
+    private boolean bedrockSees() {
+        return plugin.getConfig().getBoolean("backpack.back.bedrock", true);
+    }
+
     private boolean backEnabled() {
         return packEnabled() && plugin.getConfig().getBoolean("backpack.back.enabled", true);
     }
@@ -108,7 +112,8 @@ final class BackpackBack implements Listener {
             }
             place(d, p);
             for (Player viewer : Bukkit.getOnlinePlayers()) {
-                boolean ok = packLoaded.contains(viewer.getUniqueId());
+                // Bedrock players get the back model from Geyser (extension + packs), not from our Java pack
+                boolean ok = packLoaded.contains(viewer.getUniqueId()) || (bedrockSees() && isBedrock(viewer));
                 if (ok && !viewer.canSee(d)) viewer.showEntity(plugin, d);
                 if (!ok && viewer.canSee(d)) viewer.hideEntity(plugin, d);
             }
@@ -205,7 +210,7 @@ final class BackpackBack implements Listener {
         remove(id);
     }
 
-    private static boolean isBedrock(Player p) {
+    static boolean isBedrock(Player p) {
         if (Bukkit.getPluginManager().getPlugin("floodgate") == null) return false;
         try {
             return BedrockMenu.isBedrock(p);

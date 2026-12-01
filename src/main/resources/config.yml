@@ -30,6 +30,7 @@ backpack:
     height: 1.20             # altura do centro da mochila
     scale: 0.8               # tamanho do modelo
     yaw-offset: 180          # 180 = olho de ender para fora. Se aparecer virada para dentro, use 0
+    bedrock: true            # mostra a mochila nas costas para Bedrock também: precisa da extensão GeyserDisplayEntity + pacote Bedrock
   size: 27                   # slots da Mochila permanente dada a partir de agora (9 a 54, múltiplo de 9); quem já tem mantém o tamanho
 
 teleport:

@@ -12,6 +12,19 @@
           "allow_offhand": true
         }
       }
+    ],
+    "minecraft:paper": [
+      {
+        "type": "definition",
+        "model": "asthenessentials:backpack_back",
+        "bedrock_identifier": "asthenessentials:backpack_back",
+        "display_name": "Mochila (costas)",
+        "bedrock_options": {
+          "geometry": "geometry.asthen_backpack",
+          "texture": "asthen_backpack",
+          "allow_offhand": false
+        }
+      }
     ]
   }
 }
