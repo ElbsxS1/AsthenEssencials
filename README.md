@@ -44,7 +44,8 @@ Item exclusivo de administradores (permissão `asthenessentials.admin`, padrão:
   `/painel` abre o painel direto, sem o item. Quem não é admin não consegue usar o item, e ele é removido do inventário quando
   o jogador entra no servidor sem a permissão (por exemplo, um ex-admin).
 - **Jogadores online** > escolher o jogador:
-  - **Ver inventário** e **Ver baú do ender**: mostra tudo (inventário, hotbar, armadura, mão secundária e o baú do ender).
+  - **Ver inventário**, **Ver baú do ender** e **Ver mochila**: mostra tudo (inventário, hotbar, armadura, mão secundária, o baú do ender e a mochila permanente).
+    A mochila é a **mesma** que o dono usa (se ele estiver com ela aberta, vocês veem e mexem na mesma coisa) e o que você pega é salvo na hora. Jogador sem mochila: o botão avisa.
     **Clicar em um item pega a pilha inteira** e leva para o seu inventário (armadura e espada também). Se o seu inventário
     estiver cheio, o que não couber volta para o jogador. Não dá para colocar nem trocar itens de lugar. Cada clique é conferido
     com o que o jogador tem **naquele momento**: se ele mexeu no inventário enquanto você olhava, a tela é atualizada e nada é
@@ -104,7 +105,7 @@ o jogador para o bloco que ele olha. Bússolas do Menu Asthen da versão 0.3.0 s
 - [ ] Menu Asthen na grade de craft com 9 estrelas/ouro etc. não oferece sinalizador; Painel Admin sozinho na grade não oferece pó de blaze (nem na grade 2x2, nem com shift-clique). Uma vara de blaze comum continua virando pó.
 - [ ] Painel Admin como combustível de fornalha: não queima. Menu Asthen/Painel Admin na bigorna: sem resultado.
 - [ ] `/adminitem` com op entrega o item; sem op dá "sem permissão". Botão direito abre o painel em qualquer mundo.
-- [ ] Painel > jogador > Ver inventário: clicar em item, armadura, espada e item da mão secundária passa para o seu inventário e some do jogador (dentro do jogo dele). O mesmo no Ver baú do ender.
+- [ ] Painel > jogador > Ver inventário: clicar em item, armadura, espada e item da mão secundária passa para o seu inventário e some do jogador (dentro do jogo dele). O mesmo no Ver baú do ender e no Ver mochila (com o dono olhando a mochila ao mesmo tempo: some dos dois lados, sem duplicar).
 - [ ] Com o seu inventário cheio, o que não couber volta para o jogador; com o jogador mexendo no inventário, a tela atualiza e nada duplica.
 - [ ] Não dá para colocar itens nem arrastar/mover na tela; Voltar funciona.
 - [ ] Painel > Banir 30 minutos com motivo: o jogador é expulso, não consegue entrar e a mensagem mostra tempo e motivo; aparece em Banidos e clicar remove.

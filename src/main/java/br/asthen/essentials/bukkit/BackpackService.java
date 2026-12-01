@@ -81,11 +81,27 @@ final class BackpackService implements Listener {
 
     // ------------------------------------------------------------------ opening
     void open(Player p) {
-        UUID id = p.getUniqueId();
-        if (!store.owns(id)) {
+        if (!store.owns(p.getUniqueId())) {
             Msg.err(p, "Você não tem uma Mochila. Ela é comprada pelo Discord.");
             return;
         }
+        Inventory inv = live(p);
+        if (inv == null) {
+            Msg.err(p, "Não consegui abrir sua mochila. Avise um administrador (nada foi perdido).");
+            return;
+        }
+        p.openInventory(inv);
+    }
+
+    /**
+     * The one live inventory of this player's backpack: the same object the owner sees, so an admin looking at it
+     * (see InspectMenu) and the owner can never work on two different copies. Loaded from disk when nobody has it
+     * open. Null when the player has no backpack or its data cannot be read (never an empty stand-in: saving that
+     * would overwrite the real contents).
+     */
+    Inventory live(Player p) {
+        UUID id = p.getUniqueId();
+        if (!store.owns(id)) return null;
         Inventory inv = open.get(id);
         if (inv == null) {
             Holder holder = new Holder(id);
@@ -102,12 +118,20 @@ final class BackpackService implements Listener {
             } catch (RuntimeException e) {
                 // unreadable data: do NOT open an empty backpack (the next save would overwrite the real contents)
                 plugin.getLogger().severe("Mochila de " + p.getName() + " ilegível, não foi aberta: " + e);
-                Msg.err(p, "Não consegui abrir sua mochila. Avise um administrador (nada foi perdido).");
-                return;
+                return null;
             }
             open.put(id, inv);
         }
-        p.openInventory(inv);
+        return inv;
+    }
+
+    int sizeOf(UUID id) {
+        return store.size(id);
+    }
+
+    /** Writes the live backpack of this player to disk right now (used after an admin takes an item). */
+    void persist(UUID id) {
+        flush(id);
     }
 
     // ------------------------------------------------------------------ saving
