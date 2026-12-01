@@ -34,6 +34,7 @@ public final class AsthenEssentials extends JavaPlugin {
     private Prompts prompts;
     private BackpackService backpacks;
     private BackpackItem backpackItem;
+    private BackpackBack backpackBack;
 
     @Override
     public void onEnable() {
@@ -51,6 +52,7 @@ public final class AsthenEssentials extends JavaPlugin {
         adminMenu = new AdminMenu(this);
         prompts = new Prompts(this);
         backpackItem = new BackpackItem(this);
+        backpackBack = new BackpackBack(this);
         backpacks = new BackpackService(this, new Backpacks(data.resolve("backpacks.json")));
 
         Commands handler = new Commands(this);
@@ -69,6 +71,8 @@ public final class AsthenEssentials extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new AdminItemListener(this, adminItem), this);
         getServer().getPluginManager().registerEvents(new ItemGuard(menuItem, adminItem, backpackItem), this);
         getServer().getPluginManager().registerEvents(new BackpackItemListener(this, backpackItem), this);
+        getServer().getPluginManager().registerEvents(backpackBack, this);
+        backpackBack.start();
         getServer().getPluginManager().registerEvents(backpacks, this);
         boolean floodgate = Bukkit.getPluginManager().getPlugin("floodgate") != null;
         getLogger().info("AsthenEssentials ativo. Menu Bedrock (Floodgate): " + (floodgate ? "sim" : "não, usando baú para todos"));
@@ -76,6 +80,7 @@ public final class AsthenEssentials extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (backpackBack != null) backpackBack.stop();
         if (backpacks != null) backpacks.shutdown();
     }
 

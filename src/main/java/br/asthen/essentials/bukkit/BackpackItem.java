@@ -31,6 +31,18 @@ final class BackpackItem {
         return m != null && m.isItem() ? m : Material.ENDER_CHEST;
     }
 
+    private boolean packEnabled() {
+        return plugin.getConfig().getBoolean("backpack.pack.enabled", false);
+    }
+
+    /** Old copies (made before the pack was switched on, or with another material) are replaced in place. */
+    private boolean outdated(ItemStack it) {
+        if (it.getType() != material()) return true;
+        var meta = it.getItemMeta();
+        var current = meta.hasItemModel() ? meta.getItemModel() : null;
+        return !java.util.Objects.equals(current, packEnabled() ? BackpackBack.MODEL : null);
+    }
+
     ItemStack create() {
         ItemStack it = new ItemStack(material());
         ItemMeta meta = it.getItemMeta();
@@ -40,6 +52,7 @@ final class BackpackItem {
                 Component.text("Fica com você: não cai ao morrer e não se perde.", NamedTextColor.DARK_GRAY)
                         .decoration(TextDecoration.ITALIC, false)));
         meta.setMaxStackSize(1);
+        if (packEnabled()) meta.setItemModel(BackpackBack.MODEL);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         it.setItemMeta(meta);
         return it;
@@ -87,7 +100,14 @@ final class BackpackItem {
             return true;
         }
         if (count(p) > 1) dedupe(p);
-        if (count(p) == 1) return true;
+        if (count(p) == 1) {
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (is(it) && outdated(it)) inv.setItem(i, create());
+            }
+            return true;
+        }
         return p.getInventory().addItem(create()).isEmpty();
     }
 }

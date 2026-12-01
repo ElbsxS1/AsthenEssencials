@@ -13,8 +13,24 @@ homes:
   max: 5
 
 backpack:
+  title: "Ender Backpack"     # título da janela da mochila
   item:
     material: ENDER_CHEST    # item da Mochila (botão direito abre). Fixo: não larga, não guarda em baú, volta ao morrer
+  # Visual "Ender Backpack" (ícone próprio + mochila nas costas). Precisa do resource pack em resourcepack/dist.
+  # Ligue só depois de hospedar o pack e preencher url e sha1 (veja o README). Desligado = item de Baú do Ender comum.
+  pack:
+    enabled: false
+    url: ""                  # link direto para o AsthenEssentials-Pack.zip
+    sha1: ""                 # conteúdo de AsthenEssentials-Pack.zip.sha1
+    force: false             # true = quem recusar o pack é expulso
+    prompt: "Pacote de texturas da Mochila (ícone e mochila nas costas)."
+  back:
+    enabled: true            # mochila visível nas costas (só Java com o pack; Bedrock não recebe esta parte)
+    distance: 0.30           # distância das costas
+    height: 1.20             # altura do centro da mochila
+    scale: 0.8               # tamanho do modelo
+    yaw-offset: 180          # 180 = olho de ender para fora. Se aparecer virada para dentro, use 0
+    bedrock: true            # mostra a mochila nas costas para Bedrock também: precisa da extensão GeyserDisplayEntity + pacote Bedrock
   size: 27                   # slots da Mochila permanente dada a partir de agora (9 a 54, múltiplo de 9); quem já tem mantém o tamanho
 
 teleport:

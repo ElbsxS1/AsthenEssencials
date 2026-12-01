@@ -1,0 +1,30 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:ender_chest": [
+      {
+        "type": "definition",
+        "model": "asthenessentials:backpack",
+        "bedrock_identifier": "asthenessentials:ender_backpack",
+        "display_name": "Mochila",
+        "bedrock_options": {
+          "icon": "ender_backpack",
+          "allow_offhand": true
+        }
+      }
+    ],
+    "minecraft:paper": [
+      {
+        "type": "definition",
+        "model": "asthenessentials:backpack_back",
+        "bedrock_identifier": "asthenessentials:backpack_back",
+        "display_name": "Mochila (costas)",
+        "bedrock_options": {
+          "geometry": "geometry.asthen_backpack",
+          "texture": "asthen_backpack",
+          "allow_offhand": false
+        }
+      }
+    ]
+  }
+}
