@@ -4,7 +4,7 @@ main: br.asthen.essentials.bukkit.AsthenEssentials
 api-version: '26.3'
 description: Menu, homes, TPA, painel de admin e moderação para o servidor Asthen.
 authors: [ElbsxS1]
-softdepend: [floodgate, LobbyGuard]
+softdepend: [floodgate, LobbyGuard, AsthenBackpack]
 
 commands:
   menu:
