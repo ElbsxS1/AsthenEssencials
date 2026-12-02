@@ -49,7 +49,6 @@ final class Commands implements TabExecutor {
                 case "mute" -> mute(s, a);
                 case "unmute" -> unpunish(s, a, Punishments.Kind.MUTE);
                 case "aessentials" -> admin(s, a);
-                case "mochila" -> backpack(s, a);
                 default -> false;
             };
         } catch (RuntimeException e) {
@@ -101,36 +100,6 @@ final class Commands implements TabExecutor {
         if (p == null) return true;
         if (!plugin.requireAllowedWorld(p)) return true;
         plugin.menus().openMain(p);
-        return true;
-    }
-
-    private boolean backpack(CommandSender s, String[] a) {
-        if (a.length > 0 && a[0].equalsIgnoreCase("conceder")) {
-            if (!s.hasPermission(AdminItem.PERMISSION)) {
-                Msg.err(s, "Sem permissão.");
-                return true;
-            }
-            if (a.length < 2) {
-                Msg.err(s, "Use: /mochila conceder <jogador>");
-                return true;
-            }
-            UUID id = resolve(a[1]);
-            if (id == null) {
-                Msg.err(s, "Jogador '" + a[1] + "' não encontrado (ele precisa já ter entrado no servidor).");
-                return true;
-            }
-            switch (plugin.backpacks().grant(id)) {
-                case GRANTED -> Msg.ok(s, "Mochila concedida a " + a[1] + ".");
-                case ALREADY_OWNED -> Msg.err(s, a[1] + " já tem uma mochila.");
-            }
-            return true;
-        }
-        Player p = player(s);
-        if (p == null) return true;
-        if (plugin.backpacks().owns(p) && !plugin.backpackItem().ensure(p, true)) {
-            Msg.err(p, "Libere um espaço no inventário para receber o item da Mochila.");
-        }
-        plugin.backpacks().open(p);
         return true;
     }
 
@@ -411,11 +380,6 @@ final class Commands implements TabExecutor {
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         } else if ((name.equals("home") || name.equals("delhome")) && a.length == 1 && s instanceof Player p) {
             out.addAll(plugin.places().homeNames(p.getUniqueId()));
-        } else if (name.equals("mochila") && s.hasPermission(AdminItem.PERMISSION)) {
-            if (a.length == 1) out.add("conceder");
-            else if (a.length == 2 && a[0].equalsIgnoreCase("conceder")) {
-                for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
-            }
         } else if (name.equals("aessentials") && a.length == 1) {
             out.addAll(List.of("reload", "setpickup", "removepickup"));
         }
