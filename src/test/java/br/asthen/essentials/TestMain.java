@@ -29,6 +29,7 @@ public final class TestMain {
         cooldowns();
         punish(dir);
         clans(dir);
+        reports(dir);
         System.out.println(pass + " ok, " + fail + " falhas");
         if (fail > 0) System.exit(1);
     }
@@ -192,5 +193,16 @@ public final class TestMain {
         now.addAndGet(1);
         check("weekly limit freed after a week", again.create(a, "Lobos2", "", "", week) == Clans.Result.OK);
         check("bio clean", Clans.cleanBio("a\nb§c").equals("a b c") && Clans.cleanBio("x".repeat(300)).length() == 100);
+    }
+
+    static void reports(Path d) {
+        Reports r = new Reports(d.resolve("reports.log"));
+        check("reports empty", r.list().isEmpty());
+        r.add("Ana", "Bruno", "usou x-ray | MOTIVO: falso");
+        r.add("Caio", "Dani", "spam");
+        var l = r.list();
+        check("reports newest first", l.size() == 2 && l.get(0).suspeito().equals("Dani") && l.get(0).denunciante().equals("Caio")
+                && l.get(0).motivo().equals("spam") && l.get(1).suspeito().equals("Bruno"));
+        check("reports reason keeps separators", l.get(1).motivo().equals("usou x-ray | MOTIVO: falso") && l.get(1).quando().length() == 19);
     }
 }

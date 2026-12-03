@@ -68,6 +68,7 @@ final class AdminMenu {
             e.add(new Menu.Entry("Mochilas", Material.PURPLE_SHULKER_BOX,
                     "Ver a mochila de qualquer jogador que tenha uma.", () -> openBackpacks(p)));
         }
+        e.add(new Menu.Entry("Denúncias", Material.BOOK, "Ver quem foi denunciado, por quem e o motivo.", () -> openReports(p)));
         e.add(new Menu.Entry("Banidos", Material.BARRIER, "Ver e remover banimentos.", () -> openPunished(p, Punishments.Kind.BAN)));
         e.add(new Menu.Entry("Silenciados", Material.BELL, "Ver e remover silenciamentos.", () -> openPunished(p, Punishments.Kind.MUTE)));
         plugin.menus().open(p, new Menu("Painel Admin", "Escolha uma opção:", e));
@@ -237,6 +238,41 @@ final class AdminMenu {
     private static String withReason(String command, String reason) {
         String why = reason == null ? "" : reason.trim();
         return why.isEmpty() ? command : command + " " + why;
+    }
+
+    // ------------------------------------------------------------------ reports
+    private void openReports(Player p) {
+        if (!allowed(p)) return;
+        java.util.List<br.asthen.essentials.core.Reports.Report> all;
+        try {
+            all = plugin.reports().list();
+        } catch (IllegalStateException ex) {
+            Msg.err(p, "Não consegui ler as denúncias. Veja o console.");
+            plugin.getLogger().warning(ex.getMessage());
+            return;
+        }
+        List<Menu.Entry> e = new ArrayList<>();
+        StringBuilder content = new StringBuilder("Mais recentes primeiro. Clique para gerenciar o denunciado (se estiver online).\n");
+        for (var r : all) {
+            Player alvo = Bukkit.getPlayerExact(r.suspeito());
+            e.add(new Menu.Entry(r.suspeito(), Material.BOOK,
+                    "Denunciado por: " + r.denunciante() + "\nMotivo: " + r.motivo() + "\n" + r.quando()
+                            + (alvo == null ? "\n(offline)" : "\n(online) Clique para gerenciar."),
+                    () -> {
+                        Player t = Bukkit.getPlayerExact(r.suspeito());
+                        if (t == null) {
+                            Msg.err(p, r.suspeito() + " não está online.");
+                            openReports(p);
+                        } else {
+                            openPlayer(p, t.getUniqueId());
+                        }
+                    }));
+            content.append("\n").append(r.suspeito()).append(" <- ").append(r.denunciante()).append(": ").append(r.motivo());
+            if (e.size() >= 44) break;
+        }
+        if (e.isEmpty()) content = new StringBuilder("Nenhuma denúncia ainda.");
+        e.add(back("Volta ao painel.", () -> openMain(p)));
+        plugin.menus().open(p, new Menu("Denúncias (" + all.size() + ")", content.toString(), e));
     }
 
     // ------------------------------------------------------------------ bans / mutes lists

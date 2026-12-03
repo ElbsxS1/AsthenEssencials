@@ -25,3 +25,7 @@ clan:
   max-members: 10            # máximo de membros por clã
   create-cooldown-days: 7      # cada jogador só abre 1 clã a cada N dias (mesmo se deletar o anterior)
   max-warps: 5                 # warps por clã
+
+tags:
+  enabled: true              # mostra a tag do clã antes do nome: [OTG] Nome (só visual: chat e lista de jogadores)
+  bedrock-color: gold        # cor da tag no chat para Bedrock (gold, red, aqua, green, light_purple, white...). No Java a tag é texto simples

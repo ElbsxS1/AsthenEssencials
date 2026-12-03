@@ -42,8 +42,16 @@ final class BedrockMenu {
             case LIME_CONCRETE -> new Style("§2", "textures/ui/check");
             case RED_CONCRETE -> new Style("§4", "textures/ui/cancel");
             case COMPARATOR -> new Style("§8", "textures/ui/settings_glyph_color_2x");
-            case CHEST, ENDER_CHEST -> new Style("§5", null);
-            case BELL -> new Style("§6", null);
+            case CHEST -> new Style("§6", "textures/items/chest_minecart");
+            case ENDER_CHEST -> new Style("§5", "textures/items/ender_eye");
+            case BELL -> new Style("§6", "textures/items/bell");
+            case BOOK -> new Style("§1", "textures/items/book_normal");
+            case NAME_TAG -> new Style("§6", "textures/items/name_tag");
+            case WHITE_BANNER -> new Style("§8", "textures/items/banner_pattern");
+            case PURPLE_SHULKER_BOX -> new Style("§5", "textures/items/shulker_shell");
+            case OAK_DOOR -> new Style("§6", "textures/items/door_wood");
+            case NETHER_STAR -> new Style("§6", "textures/items/nether_star");
+            case BLAZE_ROD -> new Style("§6", "textures/items/blaze_rod");
             default -> PLAIN;
         };
     }
