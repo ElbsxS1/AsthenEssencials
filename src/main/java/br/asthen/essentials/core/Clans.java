@@ -207,7 +207,7 @@ public final class Clans {
         if (byMember(id) != null) return Result.ALREADY_IN_CLAN;
         if (millisUntilCanCreate(id, cooldownMs) > 0) return Result.WEEK_LIMIT;
         if (!Names.validClan(name)) return Result.INVALID_NAME;
-        String t = tag == null ? "" : tag.trim();
+        String t = Names.normalizeTag(tag);
         if (!t.isEmpty() && !Names.validTag(t)) return Result.INVALID_TAG;
         if (byName(name) != null) return Result.NAME_TAKEN;
         if (!t.isEmpty() && tagTaken(t, null)) return Result.TAG_TAKEN;
@@ -225,7 +225,7 @@ public final class Clans {
     }
 
     private boolean tagTaken(String tag, Clan except) {
-        for (Clan c : clans.values()) if (c != except && c.tag.equalsIgnoreCase(tag)) return true;
+        for (Clan c : clans.values()) if (c != except && Names.plainTag(c.tag).equalsIgnoreCase(Names.plainTag(tag))) return true;
         return false;
     }
 
@@ -247,7 +247,7 @@ public final class Clans {
         Result r = asLeader(leader);
         if (r != Result.OK) return r;
         Clan c = byMember(leader);
-        String t = tag == null ? "" : tag.trim();
+        String t = Names.normalizeTag(tag);
         if (!t.isEmpty() && !Names.validTag(t)) return Result.INVALID_TAG;
         if (!t.isEmpty() && tagTaken(t, c)) return Result.TAG_TAKEN;
         c.tag = t;

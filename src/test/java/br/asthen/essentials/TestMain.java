@@ -30,6 +30,7 @@ public final class TestMain {
         punish(dir);
         clans(dir);
         reports(dir);
+        tags();
         System.out.println(pass + " ok, " + fail + " falhas");
         if (fail > 0) System.exit(1);
     }
@@ -193,6 +194,12 @@ public final class TestMain {
         now.addAndGet(1);
         check("weekly limit freed after a week", again.create(a, "Lobos2", "", "", week) == Clans.Result.OK);
         check("bio clean", Clans.cleanBio("a\nb§c").equals("a b c") && Clans.cleanBio("x".repeat(300)).length() == 100);
+    }
+
+    static void tags() {
+        check("tag codes", Names.validTag("§6OTG") && Names.validTag("&6O&cTG") && Names.validTag("OTG") && !Names.validTag("§6")
+                && !Names.validTag("TOOLONGX") && !Names.validTag("§6TOOLONGX") && !Names.validTag("a§"));
+        check("tag plain/normalize", Names.plainTag(Names.normalizeTag("&6O&cTG")).equals("OTG") && Names.normalizeTag("&6OTG").equals("§6OTG"));
     }
 
     static void reports(Path d) {

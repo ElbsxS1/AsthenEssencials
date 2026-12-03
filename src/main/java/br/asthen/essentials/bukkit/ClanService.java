@@ -48,7 +48,7 @@ final class ClanService {
         return switch (r) {
             case OK -> "Feito.";
             case INVALID_NAME -> "Nome inválido: use letras, números, _ ou - (até 25, sem espaços).";
-            case INVALID_TAG -> "Tag inválida: use só letras e números (até 6).";
+            case INVALID_TAG -> "Tag inválida: até 6 letras/números; cor opcional com § ou & (ex.: §6OTG).";
             case NAME_TAKEN -> "Já existe um clã com esse nome.";
             case TAG_TAKEN -> "Essa tag já está em uso.";
             case ALREADY_IN_CLAN -> "Você já faz parte de um clã.";
@@ -190,7 +190,7 @@ final class ClanService {
     }
 
     private void sendInfo(Player p, Info i) {
-        Msg.info(p, "Clã " + i.name() + (i.tag().isEmpty() ? "" : " [" + i.tag() + "]"));
+        Msg.info(p, "Clã " + i.name() + (i.tag().isEmpty() ? "" : " [" + br.asthen.essentials.core.Names.plainTag(i.tag()) + "]"));
         if (!i.bio().isEmpty()) Msg.info(p, i.bio());
         Msg.info(p, "Líder: " + nameOf(i.leader()) + " | Membros: " + i.members().size() + "/" + maxMembers());
         List<String> names = new ArrayList<>();
@@ -358,7 +358,7 @@ final class ClanService {
             return;
         }
         plugin.menus().ask(p, "Criar clã", "Nome do clã (letras, números, _ ou -):", "Nome", false,
-                name -> plugin.menus().ask(p, "Criar clã", "Tag do clã (até 6 letras/números):", "Tag", true,
+                name -> plugin.menus().ask(p, "Criar clã", "Tag do clã (até 6 letras/números; cor com § ou &, ex.: §6OTG):", "Tag", true,
                         tag -> create(p, name, tag, ""), () -> openMenu(p)),
                 () -> openMenu(p));
     }
@@ -368,7 +368,7 @@ final class ClanService {
         for (String n : store().names()) {
             Info i = store().info(n);
             if (i == null) continue;
-            String tag = i.tag().isEmpty() ? "" : " [" + i.tag() + "]";
+            String tag = i.tag().isEmpty() ? "" : " [" + br.asthen.essentials.core.Names.plainTag(i.tag()) + "]";
             e.add(new Menu.Entry(i.name() + tag, Material.WHITE_BANNER, i.members().size() + " membros | líder " + nameOf(i.leader()),
                     () -> openClan(p, i.name())));
             if (e.size() >= 45) break;

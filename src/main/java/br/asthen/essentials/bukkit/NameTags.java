@@ -5,7 +5,8 @@ import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import br.asthen.essentials.core.Names;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,7 +16,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 
 /**
  * Shows the clan tag before the player's name, like "[OTG] ElbsxS1". Visual only: nothing else changes.
- * Chat is drawn per viewer: Bedrock players see the tag coloured, Java players see it as plain text.
+ * The tag may carry colour codes (§6OTG or &6OTG). Chat is drawn per viewer: Bedrock sees the colours, Java sees plain text.
  * The tab list is shared by everyone, so it shows the plain tag.
  */
 final class NameTags implements Listener {
@@ -35,11 +36,6 @@ final class NameTags implements Listener {
     private String tagOf(Player p) {
         Clans.Info i = plugin.clans().infoOf(p.getUniqueId());
         return i == null || i.tag() == null ? "" : i.tag();
-    }
-
-    private NamedTextColor bedrockColor() {
-        NamedTextColor c = NamedTextColor.NAMES.value(plugin.getConfig().getString("tags.bedrock-color", "gold").toLowerCase());
-        return c != null ? c : NamedTextColor.GOLD;
     }
 
     private boolean bedrock(Audience viewer) {
@@ -63,7 +59,7 @@ final class NameTags implements Listener {
 
     private void refresh(Player p) {
         String tag = tagOf(p);
-        Component want = tag.isEmpty() ? null : Component.text("[" + tag + "] " + p.getName());
+        Component want = tag.isEmpty() ? null : Component.text("[" + Names.plainTag(tag) + "] " + p.getName());
         Component have = p.playerListName();
         if (want == null) {
             if (have != null && !have.equals(Component.text(p.getName()))) p.playerListName(null);
@@ -84,9 +80,10 @@ final class NameTags implements Listener {
         if (tag.isEmpty()) return;
         ChatRenderer previous = e.renderer();
         e.renderer((source, name, message, viewer) -> {
+            // Bedrock: the tag with its § codes (colours); Java: only the text
             Component prefix = bedrock(viewer)
-                    ? Component.text("[" + tag + "] ", bedrockColor())
-                    : Component.text("[" + tag + "] ");
+                    ? LegacyComponentSerializer.legacySection().deserialize("§r[" + tag + "§r] ")
+                    : Component.text("[" + Names.plainTag(tag) + "] ");
             return previous.render(source, prefix.append(name), message, viewer);
         });
     }
