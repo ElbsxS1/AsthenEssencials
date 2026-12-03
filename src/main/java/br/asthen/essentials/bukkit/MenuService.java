@@ -72,6 +72,8 @@ final class MenuService {
             e.add(new Menu.Entry("Voltar ao lobby", Material.ENDER_PEARL, "Volta ao lobby (fique parado 5s).", () -> run(p, "lob")));
         }
         e.add(new Menu.Entry("Pedir teleporte", Material.PLAYER_HEAD, "Pedir para ir até um jogador.", () -> openPlayers(p)));
+        e.add(new Menu.Entry("Clã", Material.WHITE_BANNER, "Crie ou gerencie o seu clã.", () -> plugin.clanService().openMenu(p)));
+        e.add(new Menu.Entry("Denunciar jogador", Material.BOOK, "Denuncie quem está quebrando as regras.", () -> askReport(p)));
         e.add(new Menu.Entry("Configurações", Material.COMPARATOR, "Ajuste como o menu se comporta.", () -> openSettings(p)));
         open(p, new Menu("Menu Asthen", "Bem-vindo! O que você quer fazer?", e));
     }
@@ -155,6 +157,14 @@ final class MenuService {
                 }));
         e.add(back(p));
         open(p, new Menu("Configurações", "Toque para ligar ou desligar.", e));
+    }
+
+    private void askReport(Player p) {
+        ask(p, "Denunciar jogador", "Nome do jogador que você quer denunciar:", "Nick", false,
+                alvo -> ask(p, "Denunciar jogador", "Motivo da denúncia contra " + alvo + ":",
+                        "Descreva o que aconteceu", false,
+                        motivo -> Denuncias.enviar(plugin, p, alvo, motivo), () -> openMain(p)),
+                () -> openMain(p));
     }
 
     void openPlayers(Player p) {

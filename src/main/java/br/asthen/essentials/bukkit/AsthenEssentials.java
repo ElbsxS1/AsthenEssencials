@@ -1,10 +1,12 @@
 package br.asthen.essentials.bukkit;
 
+import br.asthen.essentials.core.Clans;
 import br.asthen.essentials.core.Cooldowns;
 import br.asthen.essentials.core.Pickups;
 import br.asthen.essentials.core.Places;
 import br.asthen.essentials.core.PlayerSettings;
 import br.asthen.essentials.core.Punishments;
+import br.asthen.essentials.core.Reports;
 import br.asthen.essentials.core.TpaManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -17,7 +19,7 @@ public final class AsthenEssentials extends JavaPlugin {
 
     private static final String[] COMMANDS = {"menu", "bussola", "adminitem", "painel", "sethome", "home", "delhome", "homes",
             "tpa", "tpaccept", "tpdeny", "kick", "ban", "tempban", "unban",
-            "mute", "unmute", "aessentials"};
+            "mute", "unmute", "aessentials", "denunciar", "clan"};
 
     private Places places;
     private Pickups pickups;
@@ -31,6 +33,9 @@ public final class AsthenEssentials extends JavaPlugin {
     private AdminItem adminItem;
     private AdminMenu adminMenu;
     private Prompts prompts;
+    private Reports reports;
+    private Clans clans;
+    private ClanService clanService;
 
     @Override
     public void onEnable() {
@@ -47,6 +52,9 @@ public final class AsthenEssentials extends JavaPlugin {
         adminItem = new AdminItem(this);
         adminMenu = new AdminMenu(this);
         prompts = new Prompts(this);
+        reports = new Reports(data.resolve("reports.log"));
+        clans = new Clans(data.resolve("clans.json"));
+        clanService = new ClanService(this);
 
         Commands handler = new Commands(this);
         for (String name : COMMANDS) {
@@ -132,5 +140,17 @@ public final class AsthenEssentials extends JavaPlugin {
 
     Prompts prompts() {
         return prompts;
+    }
+
+    Reports reports() {
+        return reports;
+    }
+
+    Clans clans() {
+        return clans;
+    }
+
+    ClanService clanService() {
+        return clanService;
     }
 }
