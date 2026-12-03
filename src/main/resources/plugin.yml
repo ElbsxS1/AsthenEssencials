@@ -82,6 +82,14 @@ commands:
     description: Recarrega a configuração.
     usage: /aessentials <reload|setpickup|removepickup>
     permission: asthenessentials.admin
+  denunciar:
+    description: Denuncia um jogador (vai para o log de denúncias).
+    usage: /denunciar <jogador> <motivo>
+    permission: asthenessentials.report
+  clan:
+    description: Sistema de clãs (sem argumentos abre o menu).
+    usage: /clan [criar|convidar|aceitar|recusar|pedir|pedidos|expulsar|sair|deletar|tag|bio|setwarp|delwarp|warp|lista|info]
+    permission: asthenessentials.clan
 
 permissions:
   asthenessentials.admin:
@@ -92,4 +100,8 @@ permissions:
   asthenessentials.home:
     default: true
   asthenessentials.tpa:
+    default: true
+  asthenessentials.report:
+    default: true
+  asthenessentials.clan:
     default: true

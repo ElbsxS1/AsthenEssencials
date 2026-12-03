@@ -28,6 +28,7 @@ public final class TestMain {
         pickups(dir);
         cooldowns();
         punish(dir);
+        clans(dir);
         System.out.println(pass + " ok, " + fail + " falhas");
         if (fail > 0) System.exit(1);
     }
@@ -146,5 +147,50 @@ public final class TestMain {
         Pickups again = new Pickups(f);
         check("pickup persisted", again.has("lobby", 10, 64, -5) && again.count() == 1);
         check("pickup remove", again.remove("lobby", 10, 64, -5) && !again.remove("lobby", 10, 64, -5) && again.count() == 0);
+    }
+
+    static void clans(Path d) {
+        Path f = d.resolve("clans.json");
+        AtomicLong now = new AtomicLong(1_000_000L);
+        long week = 7L * 24 * 3600 * 1000;
+        Clans c = new Clans(f, now::get);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), x = UUID.randomUUID();
+        check("clan create", c.create(a, "Lobos", "LB", "Bio", week) == Clans.Result.OK && "Lobos".equals(c.clanOf(a)));
+        check("clan name taken (case-insens)", c.create(b, "lobos", "", "", week) == Clans.Result.NAME_TAKEN);
+        check("clan tag taken", c.create(b, "Outro", "lb", "", week) == Clans.Result.TAG_TAKEN);
+        check("clan invalid name/tag", c.create(b, "a b", "", "", week) == Clans.Result.INVALID_NAME
+                && c.create(b, "Ok", "toolongtag", "", week) == Clans.Result.INVALID_TAG
+                && c.create(b, "x".repeat(26), "", "", week) == Clans.Result.INVALID_NAME);
+        check("one clan per player", c.create(a, "Segundo", "", "", week) == Clans.Result.ALREADY_IN_CLAN);
+        check("invite not leader", c.invite(b, x, 10) == Clans.Result.NOT_IN_CLAN);
+        check("invite self", c.invite(a, a, 10) == Clans.Result.SELF);
+        check("invite ok + dup", c.invite(a, b, 10) == Clans.Result.OK && c.invite(a, b, 10) == Clans.Result.ALREADY_PENDING);
+        check("invites list", c.invitesFor(b).equals(java.util.List.of("Lobos")));
+        check("accept", c.accept(b, "lobos", 10) == Clans.Result.OK && "Lobos".equals(c.clanOf(b)) && c.invitesFor(b).isEmpty());
+        check("invite full", c.invite(a, x, 2) == Clans.Result.FULL);
+        check("invite target in clan", c.invite(a, b, 10) == Clans.Result.TARGET_IN_CLAN);
+        check("leader cannot leave", c.leave(a) == Clans.Result.LEADER_CANNOT_LEAVE);
+        check("kick not leader", c.kick(b, a) == Clans.Result.NOT_LEADER);
+        check("request + accept", c.request(x, "Lobos", 10) == Clans.Result.OK && c.request(x, "Lobos", 10) == Clans.Result.ALREADY_PENDING
+                && c.requestsOf(a).equals(java.util.List.of(x)) && c.requestsOf(b).isEmpty()
+                && c.acceptRequest(a, x, 10) == Clans.Result.OK && "Lobos".equals(c.clanOf(x)));
+        check("kick", c.kick(a, x) == Clans.Result.OK && c.clanOf(x) == null && c.kick(a, x) == Clans.Result.TARGET_NOT_MEMBER);
+        check("leave", c.leave(b) == Clans.Result.OK && c.clanOf(b) == null);
+        Loc l = new Loc("survival", 1, 2, 3, 0f, 0f);
+        check("warp leader only", c.setWarp(b, "base", l, 5) == Clans.Result.NOT_IN_CLAN && c.setWarp(a, "base", l, 5) == Clans.Result.OK);
+        check("warp limit", c.setWarp(a, "dois", l, 1) == Clans.Result.WARP_LIMIT && c.setWarp(a, "base", l, 1) == Clans.Result.OK);
+        check("warp invalid", c.setWarp(a, "a b", l, 5) == Clans.Result.INVALID_WARP);
+        check("warp read", c.warp(a, "BASE").equals(l) && c.warp(b, "base") == null && c.warpNames(a).equals(java.util.List.of("base")));
+        check("weekly limit", c.millisUntilCanCreate(a, week) == week && c.create(b, "Novo", "", "", week) == Clans.Result.OK);
+        Clans again = new Clans(f, now::get);
+        check("clan persisted", "Lobos".equals(again.clanOf(a)) && again.info("Lobos").tag().equals("LB")
+                && again.warp(a, "base").equals(l) && "Novo".equals(again.clanOf(b)));
+        check("delete not leader / ok", again.delete(x) == Clans.Result.NOT_IN_CLAN && again.delete(a) == Clans.Result.OK && again.clanOf(a) == null);
+        check("weekly limit survives delete", again.create(a, "Lobos2", "", "", week) == Clans.Result.WEEK_LIMIT);
+        now.addAndGet(week - 1);
+        check("weekly limit still blocked 1ms before", again.create(a, "Lobos2", "", "", week) == Clans.Result.WEEK_LIMIT);
+        now.addAndGet(1);
+        check("weekly limit freed after a week", again.create(a, "Lobos2", "", "", week) == Clans.Result.OK);
+        check("bio clean", Clans.cleanBio("a\nb§c").equals("a b c") && Clans.cleanBio("x".repeat(300)).length() == 100);
     }
 }

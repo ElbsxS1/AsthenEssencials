@@ -20,3 +20,8 @@ teleport:
 
 moderation:
   default-reason: "Sem motivo"
+
+clan:
+  max-members: 10            # máximo de membros por clã
+  create-cooldown-days: 7      # cada jogador só abre 1 clã a cada N dias (mesmo se deletar o anterior)
+  max-warps: 5                 # warps por clã

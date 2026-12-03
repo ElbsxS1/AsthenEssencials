@@ -49,6 +49,8 @@ final class Commands implements TabExecutor {
                 case "mute" -> mute(s, a);
                 case "unmute" -> unpunish(s, a, Punishments.Kind.MUTE);
                 case "aessentials" -> admin(s, a);
+                case "denunciar" -> denunciar(s, a);
+                case "clan" -> plugin.clanService().command(s, a);
                 default -> false;
             };
         } catch (RuntimeException e) {
@@ -171,6 +173,17 @@ final class Commands implements TabExecutor {
     }
 
     // ------------------------------------------------------------------ tpa
+    private boolean denunciar(CommandSender s, String[] a) {
+        Player p = player(s);
+        if (p == null) return true;
+        if (a.length < 2) {
+            Msg.err(s, "Uso: /denunciar <jogador> <motivo>");
+            return true;
+        }
+        Denuncias.enviar(plugin, p, a[0], String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
+        return true;
+    }
+
     private boolean tpa(CommandSender s, String[] a) {
         Player p = player(s);
         if (p == null) return true;
@@ -371,9 +384,10 @@ final class Commands implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         String name = cmd.getName().toLowerCase(Locale.ROOT);
         String cur = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
+        if (name.equals("clan")) return plugin.clanService().tab(s, a);
         List<String> out = new ArrayList<>();
         boolean playerArg = switch (name) {
-            case "tpa", "kick", "ban", "tempban", "mute" -> a.length == 1;
+            case "tpa", "kick", "ban", "tempban", "mute", "denunciar" -> a.length == 1;
             default -> false;
         };
         if (playerArg) {

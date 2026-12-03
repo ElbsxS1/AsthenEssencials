@@ -55,6 +55,20 @@ Botão direito com o item abre o `/menu` (baú no Java, formulário no Bedrock),
 O material fica em `menu-item.material`. **Não use `COMPASS`**: o WorldEdit usa a bússola como varinha de navegação e teleporta
 o jogador para o bloco que ele olha. Bússolas do Menu Asthen da versão 0.3.0 são removidas do inventário quando o jogador entra.
 
+## Clãs — `/clan`
+Sem argumentos abre o menu (também em **Menu > Clã**, baú no Java e formulário no Bedrock). Sem custo.
+- **Um clã por jogador:** quem já está em um clã não cria nem entra em outro. O líder não pode sair (use `/clan deletar`).
+- **Um clã novo por semana:** cada jogador só abre 1 clã a cada `clan.create-cooldown-days` (7). Deletar o clã **não** zera a espera.
+- Máximo de membros em `clan.max-members` (10) e de warps em `clan.max-warps` (5). Dados em `clans.json`.
+- Comandos: `criar <nome> [tag]`, `convidar <jogador>`, `aceitar|recusar <clã>`, `pedir <clã>` (pedido de entrada), `pedidos`,
+  `aceitarpedido|recusarpedido|expulsar <jogador>`, `sair`, `deletar`, `tag <tag>`, `bio <texto>`, `setwarp|delwarp|warp <nome>`, `lista`, `info [clã]`.
+- Nome: letras, números, `_` e `-` (até 25, sem espaços). Tag: letras e números (até 6). Só o líder convida, expulsa, deleta e cuida das warps.
+- Warps do clã usam a mesma espera de teleporte (5s, cancela se andar) e só valem nos mundos de `worlds.allowed`.
+
+## Denúncias — `/denunciar <jogador> <motivo>`
+Também em **Menu > Denunciar jogador**. Cada denúncia vira uma linha em `plugins/AsthenEssentials/reports.log` com data, **suspeito**,
+denunciante e motivo (o arquivo só recebe linhas novas). Admins online (`asthenessentials.admin`) recebem um aviso. Permissão `asthenessentials.report`.
+
 ## Compatibilidade com o LobbyGuard
 - Menu, `/home`, `/sethome`, `/delhome`, `/homes` e `/tpa` só funcionam nos mundos de `worlds.allowed` (padrão: `survival`),
   ou seja, nada disso vale no lobby. O Painel Admin funciona em qualquer mundo.
