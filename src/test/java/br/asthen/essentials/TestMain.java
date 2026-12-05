@@ -29,6 +29,7 @@ public final class TestMain {
         cooldowns();
         punish(dir);
         clans(dir);
+        clans2(dir);
         reports(dir);
         tags();
         System.out.println(pass + " ok, " + fail + " falhas");
@@ -172,7 +173,7 @@ public final class TestMain {
         check("invite full", c.invite(a, x, 2) == Clans.Result.FULL);
         check("invite target in clan", c.invite(a, b, 10) == Clans.Result.TARGET_IN_CLAN);
         check("leader cannot leave", c.leave(a) == Clans.Result.LEADER_CANNOT_LEAVE);
-        check("kick not leader", c.kick(b, a) == Clans.Result.NOT_LEADER);
+        check("kick by plain member refused", c.kick(b, a) == Clans.Result.NO_PERMISSION);
         check("request + accept", c.request(x, "Lobos", 10) == Clans.Result.OK && c.request(x, "Lobos", 10) == Clans.Result.ALREADY_PENDING
                 && c.requestsOf(a).equals(java.util.List.of(x)) && c.requestsOf(b).isEmpty()
                 && c.acceptRequest(a, x, 10) == Clans.Result.OK && "Lobos".equals(c.clanOf(x)));
@@ -211,5 +212,92 @@ public final class TestMain {
         check("reports newest first", l.size() == 2 && l.get(0).suspeito().equals("Dani") && l.get(0).denunciante().equals("Caio")
                 && l.get(0).motivo().equals("spam") && l.get(1).suspeito().equals("Bruno"));
         check("reports reason keeps separators", l.get(1).motivo().equals("usou x-ray | MOTIVO: falso") && l.get(1).quando().length() == 19);
+    }
+
+    static void clans2(Path d) {
+        Path f = d.resolve("clans2.json");
+        AtomicLong now = new AtomicLong(5_000_000L);
+        long week = 7L * 24 * 3600 * 1000;
+        Clans c = new Clans(f, now::get);
+        UUID l1 = UUID.randomUUID(), l2 = UUID.randomUUID(), m1 = UUID.randomUUID(), m2 = UUID.randomUUID(),
+                m3 = UUID.randomUUID(), adm = UUID.randomUUID();
+        // global limit: one clan per week for the whole server
+        check("global create", c.create(l1, "Alfa", "", "", week, true, false) == Clans.Result.OK);
+        check("global blocks another player", c.create(l2, "Beta", "", "", week, true, false) == Clans.Result.WEEK_LIMIT
+                && c.millisUntilCanCreate(l2, week, true) == week);
+        check("player mode not blocked by others", c.create(l2, "Beta", "", "", week, false, false) == Clans.Result.OK);
+        check("admin ignores the limit", c.create(adm, "Adm", "", "", week, true, false) == Clans.Result.WEEK_LIMIT
+                && c.create(adm, "Adm", "", "", week, true, true) == Clans.Result.OK);
+        now.addAndGet(week);
+        UUID l3 = UUID.randomUUID();
+        check("global freed after a week", c.create(l3, "Gama", "", "", week, true, false) == Clans.Result.OK);
+        Clans admOnly = new Clans(d.resolve("clans3.json"), now::get);
+        check("admin clan does not start the cooldown", admOnly.create(adm, "A1", "", "", week, true, true) == Clans.Result.OK
+                && admOnly.create(l1, "B1", "", "", week, true, false) == Clans.Result.OK);
+        // vice-leaders
+        c.invite(l1, m1, 10); c.accept(m1, "Alfa", 10);
+        c.invite(l1, m2, 10); c.accept(m2, "Alfa", 10);
+        c.invite(l1, m3, 10); c.accept(m3, "Alfa", 10);
+        check("vice only by leader", c.promote(m1, m2, 2) == Clans.Result.NOT_LEADER);
+        check("vice off when max is 0", c.promote(l1, m1, 0) == Clans.Result.VICE_LIMIT);
+        check("promote", c.promote(l1, m1, 1) == Clans.Result.OK && c.roleOf(m1) == Clans.Role.VICE
+                && c.roleOf(l1) == Clans.Role.LEADER && c.roleOf(m2) == Clans.Role.MEMBER && c.roleOf(adm) == Clans.Role.LEADER);
+        check("vice limit / dup", c.promote(l1, m2, 1) == Clans.Result.VICE_LIMIT && c.promote(l1, m1, 2) == Clans.Result.ALREADY_VICE);
+        check("promote non-member / self", c.promote(l1, l2, 2) == Clans.Result.TARGET_NOT_MEMBER && c.promote(l1, l1, 2) == Clans.Result.SELF);
+        UUID x = UUID.randomUUID();
+        check("vice invites", c.invite(m1, x, 10) == Clans.Result.OK);
+        check("plain member cannot invite", c.invite(m2, UUID.randomUUID(), 10) == Clans.Result.NO_PERMISSION);
+        check("vice sees requests", c.request(UUID.randomUUID(), "Alfa", 10) == Clans.Result.OK && c.requestsOf(m1).size() == 1 && c.requestsOf(m2).isEmpty());
+        check("vice accepts a request", c.acceptRequest(m1, c.requestsOf(m1).get(0), 10) == Clans.Result.OK);
+        check("vice kicks member", c.kick(m1, m2) == Clans.Result.OK && c.clanOf(m2) == null);
+        check("vice cannot kick leader", c.kick(m1, l1) == Clans.Result.TARGET_IS_LEADER);
+        c.invite(l1, m2, 10); c.accept(m2, "Alfa", 10); c.promote(l1, m2, 2);
+        check("vice cannot kick another vice, leader can", c.kick(m1, m2) == Clans.Result.NO_PERMISSION && c.kick(l1, m2) == Clans.Result.OK);
+        check("vice cannot delete or rename or tag", c.delete(m1) == Clans.Result.NOT_LEADER
+                && c.rename(m1, "Novo", week) == Clans.Result.NOT_LEADER && c.setTag(m1, "ABC") == Clans.Result.NOT_LEADER);
+        check("demote", c.demote(l1, m1) == Clans.Result.OK && c.demote(l1, m1) == Clans.Result.NOT_VICE && c.roleOf(m1) == Clans.Role.MEMBER);
+        c.promote(l1, m1, 2);
+        check("vice leaves and loses the role", c.leave(m1) == Clans.Result.OK && c.infoOf(l1).vices().isEmpty());
+        // rename
+        check("rename ok", c.rename(l1, "Alfa2", week) == Clans.Result.OK && "Alfa2".equals(c.clanOf(l1)) && c.info("alfa") == null);
+        check("rename cooldown", c.rename(l1, "Alfa3", week) == Clans.Result.RENAME_COOLDOWN && c.millisUntilCanRename(l1, week) == week);
+        check("rename admin skips cooldown", c.rename(l1, "Alfa3", 0) == Clans.Result.OK);
+        check("rename taken / invalid", c.rename(l1, "beta", 0) == Clans.Result.NAME_TAKEN && c.rename(l1, "a b", 0) == Clans.Result.INVALID_NAME);
+        check("rename case only", c.rename(l1, "ALFA3", 0) == Clans.Result.OK && "ALFA3".equals(c.clanOf(l1)));
+        now.addAndGet(week);
+        check("rename after a week", c.rename(l1, "Alfa4", week) == Clans.Result.OK);
+        // admin control
+        UUID m4 = UUID.randomUUID();
+        c.invite(l1, m4, 10); c.accept(m4, "Alfa4", 10);
+        check("admin set vice", c.adminSetVice("alfa4", m4, true) == Clans.Result.OK && c.adminSetVice("alfa4", m4, true) == Clans.Result.ALREADY_VICE
+                && c.adminSetVice("alfa4", m4, false) == Clans.Result.OK && c.adminSetVice("alfa4", l1, true) == Clans.Result.TARGET_IS_LEADER);
+        c.adminSetVice("alfa4", m4, true);
+        check("admin set leader", c.adminSetLeader("Alfa4", m4) == Clans.Result.OK && c.roleOf(m4) == Clans.Role.LEADER
+                && c.roleOf(l1) == Clans.Role.MEMBER && c.infoOf(m4).vices().isEmpty());
+        check("admin set leader refused", c.adminSetLeader("Alfa4", m4) == Clans.Result.SELF && c.adminSetLeader("Alfa4", l2) == Clans.Result.TARGET_NOT_MEMBER
+                && c.adminSetLeader("nope", m4) == Clans.Result.NOT_FOUND);
+        Loc w = new Loc("survival", 1, 2, 3, 0f, 0f);
+        c.setWarp(m4, "base", w, 5);
+        check("admin warp read/delete", c.adminWarp("alfa4", "BASE").equals(w) && c.adminDelWarp("Alfa4", "base") == Clans.Result.OK
+                && c.adminWarp("Alfa4", "base") == null && c.adminDelWarp("Alfa4", "base") == Clans.Result.WARP_NOT_FOUND);
+        check("admin kick", c.adminKick("Alfa4", l1) == Clans.Result.OK && c.clanOf(l1) == null && c.adminKick("Alfa4", m4) == Clans.Result.TARGET_IS_LEADER);
+        // clan ban
+        c.invite(m4, m3, 10); c.invite(m4, x, 10);
+        check("ban leader refused", c.adminBan(m4) == Clans.Result.TARGET_IS_LEADER);
+        check("ban member", c.adminBan(m3) == Clans.Result.OK && c.clanOf(m3) == null && c.isBanned(m3) && c.adminBan(m3) == Clans.Result.ALREADY_BANNED);
+        check("banned cannot join or create or be invited", c.accept(m3, "Alfa4", 10) == Clans.Result.CLAN_BANNED
+                && c.request(m3, "Alfa4", 10) == Clans.Result.CLAN_BANNED && c.create(m3, "Ban", "", "", 0, false, false) == Clans.Result.CLAN_BANNED
+                && c.invite(m4, m3, 10) == Clans.Result.CLAN_BANNED);
+        check("ban list + unban", c.bannedList().equals(java.util.List.of(m3)) && c.adminUnban(m3) == Clans.Result.OK && c.adminUnban(m3) == Clans.Result.NOT_BANNED);
+        c.adminBan(m3);
+        Clans again = new Clans(f, now::get);
+        check("v2 persisted", again.isBanned(m3) && "Alfa4".equals(again.clanOf(m4)) && again.roleOf(m4) == Clans.Role.LEADER
+                && again.millisUntilCanCreate(l1, week, true) >= 0 && again.info("Alfa4").renamedAt() > 0);
+        check("admin delete", again.adminDelete("alfa4") == Clans.Result.OK && again.clanOf(m4) == null && again.adminDelete("alfa4") == Clans.Result.NOT_FOUND);
+        // homes owners
+        Places pl = new Places(d.resolve("places2.json"));
+        UUID h = UUID.randomUUID();
+        check("home owners", pl.owners().isEmpty() && pl.setHome(h, "casa", w, 5) == Places.Result.OK && pl.owners().equals(java.util.List.of(h))
+                && pl.delHome(h, "casa") == Places.Result.OK && pl.owners().isEmpty());
     }
 }

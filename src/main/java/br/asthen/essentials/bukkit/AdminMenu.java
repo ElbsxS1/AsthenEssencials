@@ -30,8 +30,13 @@ final class AdminMenu {
 
     private final AsthenEssentials plugin;
 
+    private final AdminClans clans;
+    private final AdminHomes homes;
+
     AdminMenu(AsthenEssentials plugin) {
         this.plugin = plugin;
+        this.clans = new AdminClans(plugin, this);
+        this.homes = new AdminHomes(plugin);
     }
 
     private boolean allowed(Player p) {
@@ -68,6 +73,10 @@ final class AdminMenu {
             e.add(new Menu.Entry("Mochilas", Material.PURPLE_SHULKER_BOX,
                     "Ver a mochila de qualquer jogador que tenha uma.", () -> openBackpacks(p)));
         }
+        e.add(new Menu.Entry("Clãs", Material.WHITE_BANNER,
+                "Gerenciar clãs: membros, líder, vice, warps, renomear, deletar e banir dos clãs.", () -> clans.openList(p)));
+        e.add(new Menu.Entry("Homes dos jogadores", Material.RED_BED,
+                "Ver as homes de qualquer jogador, ir até elas ou apagar.", () -> homes.openOwners(p, () -> openMain(p))));
         e.add(new Menu.Entry("Denúncias", Material.BOOK, "Ver quem foi denunciado, por quem e o motivo.", () -> openReports(p)));
         e.add(new Menu.Entry("Banidos", Material.BARRIER, "Ver e remover banimentos.", () -> openPunished(p, Punishments.Kind.BAN)));
         e.add(new Menu.Entry("Silenciados", Material.BELL, "Ver e remover silenciamentos.", () -> openPunished(p, Punishments.Kind.MUTE)));
@@ -161,6 +170,8 @@ final class AdminMenu {
             e.add(new Menu.Entry("Expulsar", Material.LEATHER_BOOTS, "Tira " + name + " do servidor agora\n(ele pode voltar).", () -> askKick(p, id)));
             e.add(new Menu.Entry("Banir", Material.TNT, "Escolher o tempo e o motivo.", () -> openDuration(p, Punishments.Kind.BAN, id)));
         }
+        e.add(new Menu.Entry("Homes", Material.RED_BED, "Ver as homes de " + name + ", ir até elas ou apagar.",
+                () -> homes.openPlayerHomes(p, id, () -> openPlayer(p, id))));
         e.add(back("Volta à lista de jogadores.", () -> openPlayers(p)));
         plugin.menus().open(p, new Menu("Gerenciar " + name, "O que fazer com " + name + "?", e));
     }

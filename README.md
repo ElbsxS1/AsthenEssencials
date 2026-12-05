@@ -65,6 +65,19 @@ Sem argumentos abre o menu (também em **Menu > Clã**, baú no Java e formulár
 - Nome: letras, números, `_` e `-` (até 25, sem espaços). Tag: letras e números (até 6). Só o líder convida, expulsa, deleta e cuida das warps.
 - Warps do clã usam a mesma espera de teleporte (5s, cancela se andar) e só valem nos mundos de `worlds.allowed`.
 
+### Cargos, renomear e limites do clã
+- **Vice-líder:** o líder promove membros (Menu > Clã > Membros, ou `/clan vice|desvice <jogador>`). Quantidade em `clan.max-vice-leaders` (2; `0` desliga o cargo).
+  O vice convida, aceita/recusa pedidos e expulsa membros comuns. Só o líder deleta, renomeia, mexe em tag, bio e warps, e promove ou tira vices.
+- **Renomear:** `/clan renomear <novo nome>` ou Menu > Clã > Renomear clã, 1 vez a cada `clan.rename-cooldown-days` (7).
+- **Limite de criação:** `clan.create-limit: global` = só 1 clã novo a cada `clan.create-cooldown-days` (7) **para o servidor inteiro**; `player` = 1 por jogador.
+  Deletar o clã não zera a espera. **Admins** (`asthenessentials.admin`) criam, renomeiam e deletam quando quiserem, e os clãs deles não iniciam a espera dos outros.
+
+### Controle de clãs e homes pelo Painel Admin
+- **Painel > Clãs:** lista todos os clãs. Em cada um: ver membros e cargos, **tornar líder** (ou tirar a liderança escolhendo o sucessor), dar/tirar vice, expulsar,
+  **banir dos clãs** (sai do clã e não entra nem cria clãs até desbanir, em *Banidos dos clãs*), ver as **warps** (ir até elas ou apagar), renomear e deletar.
+- **Painel > Homes dos jogadores** (e **Homes** na tela de cada jogador): vê as homes de qualquer jogador, mesmo offline, **vai até elas** ou **apaga**.
+- Toda ação de admin em clãs e homes fica registrada no console.
+
 ## Denúncias — `/denunciar <jogador> <motivo>`
 Também em **Menu > Denunciar jogador**. Cada denúncia vira uma linha em `plugins/AsthenEssentials/reports.log` com data, **suspeito**,
 denunciante e motivo (o arquivo só recebe linhas novas). Admins online (`asthenessentials.admin`) recebem um aviso. Permissão `asthenessentials.report`.

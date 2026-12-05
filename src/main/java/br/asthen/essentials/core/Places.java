@@ -76,4 +76,13 @@ public final class Places {
         Map<String, Loc> m = homes.get(id);
         return m == null ? List.of() : new ArrayList<>(m.keySet());
     }
+
+    /** Everyone who has at least one home. */
+    public synchronized List<UUID> owners() {
+        List<UUID> out = new ArrayList<>();
+        homes.forEach((id, m) -> {
+            if (!m.isEmpty()) out.add(id);
+        });
+        return out;
+    }
 }
