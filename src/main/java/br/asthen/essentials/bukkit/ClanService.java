@@ -73,7 +73,7 @@ final class ClanService {
         return switch (r) {
             case OK -> "Feito.";
             case INVALID_NAME -> "Nome inválido: use letras, números, _ ou - (até 25, sem espaços).";
-            case INVALID_TAG -> "Tag inválida: até 6 letras/números; cor opcional com § ou & (ex.: §6OTG).";
+            case INVALID_TAG -> "Tag inválida: até 6 letras/números; cor opcional com § ou & (ex.: §6§lOTG).";
             case NAME_TAKEN -> "Já existe um clã com esse nome.";
             case TAG_TAKEN -> "Essa tag já está em uso.";
             case ALREADY_IN_CLAN -> "Você já faz parte de um clã.";
@@ -433,7 +433,7 @@ final class ClanService {
             return;
         }
         plugin.menus().ask(p, "Criar clã", "Nome do clã (letras, números, _ ou -):", "Nome", false,
-                name -> plugin.menus().ask(p, "Criar clã", "Tag do clã (até 6 letras/números; cor com § ou &, ex.: §6OTG):", "Tag", true,
+                name -> plugin.menus().ask(p, "Criar clã", "Tag do clã (até 6 letras/números; cor com § ou &, ex.: §6§lOTG):", "Tag", true,
                         tag -> create(p, name, tag, ""), () -> openMenu(p)),
                 () -> openMenu(p));
     }

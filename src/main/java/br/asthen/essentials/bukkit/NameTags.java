@@ -1,12 +1,13 @@
 package br.asthen.essentials.bukkit;
 
 import br.asthen.essentials.core.Clans;
+import br.asthen.essentials.core.Names;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
-import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import br.asthen.essentials.core.Names;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -14,18 +15,23 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
 /**
- * Shows the clan tag before the player's name, like "[OTG] ElbsxS1". Visual only: nothing else changes.
- * The tag may carry colour codes (§6OTG or &6OTG). Chat is drawn per viewer: Bedrock sees the colours, Java sees plain text.
- * The tab list is shared by everyone, so it shows the plain tag.
+ * Shows the clan tag before the player's name, like "[OTG]<ElbsxS1> oi" in the chat (the tag stands outside the
+ * angle brackets) and "[OTG] ElbsxS1" in the player list. Visual only: nothing else changes.
+ * The tag carries Minecraft colour/format codes (§6OTG, §l bold, or the same with &). Everybody sees them, Java and Bedrock.
+ * Like the codes in Bedrock, a format code (§l bold, §o italic, §n underline, §m strike, §k obfuscated) lasts until §r,
+ * even when a colour code comes after it, so "§l§6OTG" and "§6§lOTG" are both gold and bold.
  */
 final class NameTags implements Listener {
     private final AsthenEssentials plugin;
-    private final boolean floodgate;
 
     NameTags(AsthenEssentials plugin) {
         this.plugin = plugin;
-        this.floodgate = Bukkit.getPluginManager().getPlugin("floodgate") != null;
     }
 
     boolean enabled() {
@@ -38,15 +44,91 @@ final class NameTags implements Listener {
         return i == null || i.tag() == null ? "" : i.tag();
     }
 
-    private boolean bedrock(Audience viewer) {
-        if (!floodgate || !(viewer instanceof Player p)) return false;
-        try {
-            return BedrockMenu.isBedrock(p);
-        } catch (Throwable t) {
-            return false;
+    // ------------------------------------------------------------------ tag -> text component
+    private record Seg(String text, TextColor color, Set<TextDecoration> decorations) {
+        Component component() {
+            Component c = Component.text(text);
+            if (color != null) c = c.color(color);
+            for (TextDecoration d : decorations) c = c.decoration(d, true);
+            return c;
         }
     }
 
+    private static TextColor colorOf(char code) {
+        return switch (code) {
+            case '0' -> NamedTextColor.BLACK;
+            case '1' -> NamedTextColor.DARK_BLUE;
+            case '2' -> NamedTextColor.DARK_GREEN;
+            case '3' -> NamedTextColor.DARK_AQUA;
+            case '4' -> NamedTextColor.DARK_RED;
+            case '5' -> NamedTextColor.DARK_PURPLE;
+            case '6' -> NamedTextColor.GOLD;
+            case '7' -> NamedTextColor.GRAY;
+            case '8' -> NamedTextColor.DARK_GRAY;
+            case '9' -> NamedTextColor.BLUE;
+            case 'a' -> NamedTextColor.GREEN;
+            case 'b' -> NamedTextColor.AQUA;
+            case 'c' -> NamedTextColor.RED;
+            case 'd' -> NamedTextColor.LIGHT_PURPLE;
+            case 'e' -> NamedTextColor.YELLOW;
+            case 'f' -> NamedTextColor.WHITE;
+            default -> null;
+        };
+    }
+
+    private static TextDecoration decorationOf(char code) {
+        return switch (code) {
+            case 'k' -> TextDecoration.OBFUSCATED;
+            case 'l' -> TextDecoration.BOLD;
+            case 'm' -> TextDecoration.STRIKETHROUGH;
+            case 'n' -> TextDecoration.UNDERLINED;
+            case 'o' -> TextDecoration.ITALIC;
+            default -> null;
+        };
+    }
+
+    private static List<Seg> parse(String raw) {
+        String s = Names.normalizeTag(raw);
+        List<Seg> out = new ArrayList<>();
+        TextColor color = null;
+        Set<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
+        StringBuilder buf = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '§' && i + 1 < s.length()) {
+                if (!buf.isEmpty()) {
+                    out.add(new Seg(buf.toString(), color, EnumSet.copyOf(decorations.isEmpty() ? EnumSet.noneOf(TextDecoration.class) : decorations)));
+                    buf.setLength(0);
+                }
+                char code = Character.toLowerCase(s.charAt(++i));
+                if (code == 'r') {
+                    color = null;
+                    decorations.clear();
+                } else if (decorationOf(code) != null) {
+                    decorations.add(decorationOf(code)); // stays on, even if a colour code follows
+                } else if (colorOf(code) != null) {
+                    color = colorOf(code);
+                }
+            } else {
+                buf.append(c);
+            }
+        }
+        if (!buf.isEmpty()) out.add(new Seg(buf.toString(), color, EnumSet.copyOf(decorations.isEmpty() ? EnumSet.noneOf(TextDecoration.class) : decorations)));
+        return out;
+    }
+
+    /** "[TAG]" with the tag's colours and formats; the brackets take the style of the tag's first part. */
+    static Component tagComponent(String raw) {
+        List<Seg> segs = parse(raw);
+        Seg first = segs.isEmpty() ? null : segs.get(0);
+        TextColor color = first == null ? null : first.color();
+        Set<TextDecoration> deco = first == null ? EnumSet.noneOf(TextDecoration.class) : first.decorations();
+        Component out = new Seg("[", color, deco).component();
+        for (Seg sg : segs) out = out.append(sg.component());
+        return out.append(new Seg("]", color, deco).component());
+    }
+
+    // ------------------------------------------------------------------ player list
     void start() {
         if (!enabled()) return;
         // clan changes (join, leave, new tag) show up within 5 seconds
@@ -59,7 +141,7 @@ final class NameTags implements Listener {
 
     private void refresh(Player p) {
         String tag = tagOf(p);
-        Component want = tag.isEmpty() ? null : Component.text("[" + Names.plainTag(tag) + "] " + p.getName());
+        Component want = tag.isEmpty() ? null : tagComponent(tag).append(Component.text(" " + p.getName()));
         Component have = p.playerListName();
         if (want == null) {
             if (have != null && !have.equals(Component.text(p.getName()))) p.playerListName(null);
@@ -73,18 +155,15 @@ final class NameTags implements Listener {
         if (enabled()) Bukkit.getScheduler().runTask(plugin, () -> refresh(e.getPlayer()));
     }
 
+    // ------------------------------------------------------------------ chat
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
         if (!enabled()) return;
         String tag = tagOf(e.getPlayer());
         if (tag.isEmpty()) return;
+        Component prefix = tagComponent(tag);
         ChatRenderer previous = e.renderer();
-        e.renderer((source, name, message, viewer) -> {
-            // Bedrock: the tag with its § codes (colours); Java: only the text
-            Component prefix = bedrock(viewer)
-                    ? LegacyComponentSerializer.legacySection().deserialize("§r[" + tag + "§r] ")
-                    : Component.text("[" + Names.plainTag(tag) + "] ");
-            return previous.render(source, prefix.append(name), message, viewer);
-        });
+        // The tag goes in front of the whole line, outside the < > of the name: [OTG]<+Nome> mensagem
+        e.renderer((source, name, message, viewer) -> prefix.append(previous.render(source, name, message, viewer)));
     }
 }

@@ -65,6 +65,12 @@ Sem argumentos abre o menu (também em **Menu > Clã**, baú no Java e formulár
 - Nome: letras, números, `_` e `-` (até 25, sem espaços). Tag: letras e números (até 6). Só o líder convida, expulsa, deleta e cuida das warps.
 - Warps do clã usam a mesma espera de teleporte (5s, cancela se andar) e só valem nos mundos de `worlds.allowed`.
 
+### Tag do clã no nome
+A tag aparece **fora dos `< >` do chat**, antes do nome: `[OTG]<+ElbsxS1> oi`, e na lista de jogadores como `[OTG] ElbsxS1`. É só visual.
+A cor vem dos códigos do Minecraft digitados na própria tag (`§` ou `&` + número/letra): `§6OTG` fica dourada, `§6§lOTG` dourada em **negrito**.
+Java e Bedrock veem as cores. Os códigos de formato (`§l` negrito, `§o` itálico, `§n` sublinhado, `§m` riscado) duram até um `§r`, mesmo se vier uma cor depois.
+Os colchetes `[ ]` seguem o estilo do começo da tag. Liga/desliga em `tags.enabled`.
+
 ### Cargos, renomear e limites do clã
 - **Vice-líder:** o líder promove membros (Menu > Clã > Membros, ou `/clan vice|desvice <jogador>`). Quantidade em `clan.max-vice-leaders` (2; `0` desliga o cargo).
   O vice convida, aceita/recusa pedidos e expulsa membros comuns. Só o líder deleta, renomeia, mexe em tag, bio e warps, e promove ou tira vices.

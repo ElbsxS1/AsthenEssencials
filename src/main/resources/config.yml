@@ -30,4 +30,4 @@ clan:
   rename-cooldown-days: 7      # o líder só renomeia o clã a cada N dias (admins renomeiam quando quiserem)
 
 tags:
-  enabled: true              # mostra a tag do clã antes do nome: [OTG] Nome (só visual: chat e lista de jogadores). A cor vem dos códigos na própria tag (§6OTG ou &6OTG): só o Bedrock vê as cores
+  enabled: true              # mostra a tag do clã antes do nome: [OTG]<Nome> no chat e [OTG] Nome na lista de jogadores (só visual). A cor e o negrito vêm dos códigos na própria tag (§6§lOTG ou &6&lOTG), iguais para Java e Bedrock
