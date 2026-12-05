@@ -52,6 +52,9 @@ final class BedrockMenu {
             case OAK_DOOR -> new Style("§6", "textures/items/door_wood");
             case NETHER_STAR -> new Style("§6", "textures/items/nether_star");
             case BLAZE_ROD -> new Style("§6", "textures/items/blaze_rod");
+            case WRITABLE_BOOK -> new Style("§1", "textures/items/book_writable");
+            case GOLD_INGOT -> new Style("§6", "textures/items/gold_ingot");
+            case RED_DYE -> new Style("§4", "textures/items/dye_powder_red");
             default -> PLAIN;
         };
     }

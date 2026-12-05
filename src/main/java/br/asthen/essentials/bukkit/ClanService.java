@@ -35,8 +35,33 @@ final class ClanService {
         return Math.max(0, plugin.getConfig().getInt("clan.max-warps", 5));
     }
 
+    private int createCooldownDays() {
+        return Math.max(0, plugin.getConfig().getInt("clan.create-cooldown-days", 7));
+    }
+
     private long createCooldownMs() {
-        return Math.max(0, plugin.getConfig().getInt("clan.create-cooldown-days", 7)) * 86_400_000L;
+        return createCooldownDays() * 86_400_000L;
+    }
+
+    /** true = one new clan per cooldown for the whole server; false = one per player. */
+    private boolean globalLimit() {
+        return !"player".equalsIgnoreCase(plugin.getConfig().getString("clan.create-limit", "global"));
+    }
+
+    private int maxVices() {
+        return Math.max(0, plugin.getConfig().getInt("clan.max-vice-leaders", 2));
+    }
+
+    private int renameCooldownDays() {
+        return Math.max(0, plugin.getConfig().getInt("clan.rename-cooldown-days", 7));
+    }
+
+    private long renameCooldownMs() {
+        return renameCooldownDays() * 86_400_000L;
+    }
+
+    private boolean isAdmin(Player p) {
+        return p.hasPermission(AdminItem.PERMISSION);
     }
 
     private static String nameOf(UUID id) {
@@ -44,7 +69,7 @@ final class ClanService {
         return n == null ? "?" : n;
     }
 
-    private String text(Clans.Result r, String clan) {
+    String text(Clans.Result r) {
         return switch (r) {
             case OK -> "Feito.";
             case INVALID_NAME -> "Nome inválido: use letras, números, _ ou - (até 25, sem espaços).";
@@ -52,7 +77,8 @@ final class ClanService {
             case NAME_TAKEN -> "Já existe um clã com esse nome.";
             case TAG_TAKEN -> "Essa tag já está em uso.";
             case ALREADY_IN_CLAN -> "Você já faz parte de um clã.";
-            case WEEK_LIMIT -> "Você só pode abrir 1 clã por semana.";
+            case WEEK_LIMIT -> globalLimit() ? "Só é possível criar 1 clã a cada " + createCooldownDays() + " dias no servidor."
+                    : "Você só pode abrir 1 clã a cada " + createCooldownDays() + " dias.";
             case NOT_IN_CLAN -> "Você não faz parte de nenhum clã.";
             case NOT_LEADER -> "Só o líder do clã pode fazer isso.";
             case NOT_FOUND -> "Esse clã não existe.";
@@ -67,6 +93,16 @@ final class ClanService {
             case WARP_LIMIT -> "Seu clã já tem " + maxWarps() + " warps.";
             case INVALID_WARP -> "Nome de warp inválido: letras, números, _ ou - (até 24).";
             case WARP_NOT_FOUND -> "Essa warp não existe.";
+            case NO_PERMISSION -> "Só o líder ou um vice-líder pode fazer isso.";
+            case VICE_LIMIT -> maxVices() == 0 ? "O cargo de vice-líder está desativado."
+                    : "O clã já tem " + maxVices() + " vice-líder(es).";
+            case ALREADY_VICE -> "Esse membro já é vice-líder.";
+            case NOT_VICE -> "Esse membro não é vice-líder.";
+            case TARGET_IS_LEADER -> "Não dá para fazer isso com o líder.";
+            case RENAME_COOLDOWN -> "O clã só pode ser renomeado a cada " + renameCooldownDays() + " dias.";
+            case CLAN_BANNED -> "Banido do sistema de clãs.";
+            case ALREADY_BANNED -> "Esse jogador já está banido dos clãs.";
+            case NOT_BANNED -> "Esse jogador não está banido dos clãs.";
         };
     }
 
@@ -77,10 +113,13 @@ final class ClanService {
             return true;
         }
         if (r == Clans.Result.WEEK_LIMIT) {
-            long left = store().millisUntilCanCreate(p.getUniqueId(), createCooldownMs());
-            Msg.err(p, "Você só pode abrir 1 clã por semana. Falta " + Punishments.formatDuration(left) + ".");
+            long left = store().millisUntilCanCreate(p.getUniqueId(), createCooldownMs(), globalLimit());
+            Msg.err(p, text(r) + " Falta " + Punishments.formatDuration(left) + ".");
+        } else if (r == Clans.Result.RENAME_COOLDOWN) {
+            long left = store().millisUntilCanRename(p.getUniqueId(), renameCooldownMs());
+            Msg.err(p, text(r) + " Falta " + Punishments.formatDuration(left) + ".");
         } else {
-            Msg.err(p, text(r, null));
+            Msg.err(p, text(r));
         }
         return false;
     }
@@ -92,7 +131,7 @@ final class ClanService {
 
     // ------------------------------------------------------------------ actions
     void create(Player p, String name, String tag, String bio) {
-        if (report(p, store().create(p.getUniqueId(), name, tag, bio, createCooldownMs()), "Clã " + name + " criado!")) {
+        if (report(p, store().create(p.getUniqueId(), name, tag, bio, createCooldownMs(), globalLimit(), isAdmin(p)), "Clã " + name + " criado!")) {
             openMenu(p);
         }
     }
@@ -128,6 +167,7 @@ final class ClanService {
         Info info = store().info(real);
         if (report(p, store().request(p.getUniqueId(), clan, maxMembers()), "Pedido enviado ao clã " + real + ". Aguarde o líder.") && info != null) {
             tell(info.leader(), p.getName() + " quer entrar no seu clã. Veja em /clan pedidos.");
+            for (UUID v : info.vices()) tell(v, p.getName() + " quer entrar no clã. Veja em /clan pedidos.");
         }
     }
 
@@ -164,6 +204,27 @@ final class ClanService {
         }
     }
 
+    void rename(Player p, String newName) {
+        String old = store().clanOf(p.getUniqueId());
+        long cooldown = isAdmin(p) ? 0 : renameCooldownMs(); // admins rename whenever they want
+        if (report(p, store().rename(p.getUniqueId(), newName, cooldown), "Clã " + old + " agora se chama " + newName + ".")) {
+            Info i = store().infoOf(p.getUniqueId());
+            if (i != null) for (UUID id : i.members()) if (!id.equals(p.getUniqueId())) tell(id, "O clã " + old + " agora se chama " + newName + ".");
+        }
+    }
+
+    void promote(Player p, UUID target) {
+        if (report(p, store().promote(p.getUniqueId(), target, maxVices()), nameOf(target) + " agora é vice-líder.")) {
+            tell(target, "Você foi promovido a vice-líder do clã " + store().clanOf(target) + ".");
+        }
+    }
+
+    void demote(Player p, UUID target) {
+        if (report(p, store().demote(p.getUniqueId(), target), nameOf(target) + " não é mais vice-líder.")) {
+            tell(target, "Você deixou de ser vice-líder do clã.");
+        }
+    }
+
     void setWarp(Player p, String name) {
         if (!plugin.requireAllowedWorld(p)) return;
         Loc loc = Teleporter.toLoc(p.getLocation());
@@ -178,7 +239,7 @@ final class ClanService {
         if (!plugin.requireAllowedWorld(p)) return;
         Loc loc = store().warp(p.getUniqueId(), name);
         if (loc == null) {
-            Msg.err(p, store().clanOf(p.getUniqueId()) == null ? text(Clans.Result.NOT_IN_CLAN, null) : text(Clans.Result.WARP_NOT_FOUND, null));
+            Msg.err(p, store().clanOf(p.getUniqueId()) == null ? text(Clans.Result.NOT_IN_CLAN) : text(Clans.Result.WARP_NOT_FOUND));
             return;
         }
         plugin.teleporter().go(p, Teleporter.toLocation(loc), "a warp " + name);
@@ -193,6 +254,11 @@ final class ClanService {
         Msg.info(p, "Clã " + i.name() + (i.tag().isEmpty() ? "" : " [" + br.asthen.essentials.core.Names.plainTag(i.tag()) + "]"));
         if (!i.bio().isEmpty()) Msg.info(p, i.bio());
         Msg.info(p, "Líder: " + nameOf(i.leader()) + " | Membros: " + i.members().size() + "/" + maxMembers());
+        if (!i.vices().isEmpty()) {
+            List<String> vs = new ArrayList<>();
+            for (UUID id : i.vices()) vs.add(nameOf(id));
+            Msg.info(p, "Vice-líderes: " + String.join(", ", vs));
+        }
         List<String> names = new ArrayList<>();
         for (UUID id : i.members()) names.add(nameOf(id));
         Msg.info(p, "Integrantes: " + String.join(", ", names));
@@ -232,6 +298,9 @@ final class ClanService {
             case "expulsar" -> withTarget(p, arg, "/clan expulsar <jogador>", id -> kick(p, id));
             case "sair" -> leave(p);
             case "deletar" -> delete(p);
+            case "vice" -> withTarget(p, arg, "/clan vice <jogador>", id -> promote(p, id));
+            case "desvice" -> withTarget(p, arg, "/clan desvice <jogador>", id -> demote(p, id));
+            case "renomear" -> usage(p, arg, "/clan renomear <novo nome>", () -> rename(p, arg));
             case "tag" -> report(p, store().setTag(p.getUniqueId(), arg), "Tag atualizada.");
             case "bio" -> report(p, store().setBio(p.getUniqueId(), rest), "Bio atualizada.");
             case "setwarp" -> usage(p, arg, "/clan setwarp <nome>", () -> setWarp(p, arg));
@@ -240,10 +309,10 @@ final class ClanService {
             case "lista" -> openList(p);
             case "info" -> {
                 Info i = arg.isEmpty() ? store().infoOf(p.getUniqueId()) : store().info(arg);
-                if (i == null) Msg.err(p, arg.isEmpty() ? text(Clans.Result.NOT_IN_CLAN, null) : text(Clans.Result.NOT_FOUND, null));
+                if (i == null) Msg.err(p, arg.isEmpty() ? text(Clans.Result.NOT_IN_CLAN) : text(Clans.Result.NOT_FOUND));
                 else sendInfo(p, i);
             }
-            default -> Msg.err(p, "Uso: /clan [criar|convidar|aceitar|recusar|pedir|pedidos|expulsar|sair|deletar|tag|bio|setwarp|delwarp|warp|lista|info]");
+            default -> Msg.err(p, "Uso: /clan [criar|convidar|aceitar|recusar|pedir|pedidos|expulsar|vice|desvice|renomear|sair|deletar|tag|bio|setwarp|delwarp|warp|lista|info]");
         }
         return true;
     }
@@ -275,7 +344,7 @@ final class ClanService {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("criar", "convidar", "aceitar", "recusar", "pedir", "pedidos", "aceitarpedido", "recusarpedido",
-                    "expulsar", "sair", "deletar", "tag", "bio", "setwarp", "delwarp", "warp", "lista", "info"));
+                    "expulsar", "vice", "desvice", "renomear", "sair", "deletar", "tag", "bio", "setwarp", "delwarp", "warp", "lista", "info"));
         } else if (a.length == 2 && s instanceof Player p) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "convidar" -> Bukkit.getOnlinePlayers().forEach(o -> out.add(o.getName()));
@@ -283,7 +352,7 @@ final class ClanService {
                 case "pedir", "info" -> out.addAll(store().names());
                 case "warp", "delwarp" -> out.addAll(store().warpNames(p.getUniqueId()));
                 case "aceitarpedido", "recusarpedido" -> store().requestsOf(p.getUniqueId()).forEach(id -> out.add(nameOf(id)));
-                case "expulsar" -> {
+                case "expulsar", "vice", "desvice" -> {
                     Info i = store().infoOf(p.getUniqueId());
                     if (i != null) i.members().forEach(id -> out.add(nameOf(id)));
                 }
@@ -327,18 +396,24 @@ final class ClanService {
                 e.add(new Menu.Entry("Convites (" + invites.size() + ")", Material.PAPER, "Convites recebidos.", () -> openInvites(p)));
             }
         } else {
-            boolean leader = mine.leader().equals(me);
-            content = "Clã " + mine.name() + " | " + mine.members().size() + "/" + maxMembers() + " membros";
+            Clans.Role role = store().roleOf(me);
+            boolean leader = role == Clans.Role.LEADER;
+            boolean manager = leader || role == Clans.Role.VICE;
+            content = "Clã " + mine.name() + " | " + mine.members().size() + "/" + maxMembers() + " membros"
+                    + (role == Clans.Role.VICE ? " | você é vice-líder" : "");
             e.add(new Menu.Entry("Informações", Material.BOOK, "Dados do seu clã.", () -> {
                 sendInfo(p, mine);
                 openMenu(p);
             }));
-            e.add(new Menu.Entry("Membros", Material.PLAYER_HEAD, leader ? "Veja e expulse membros." : "Quem está no clã.", () -> openMembers(p)));
+            e.add(new Menu.Entry("Membros", Material.PLAYER_HEAD, manager ? "Veja e gerencie os membros." : "Quem está no clã.", () -> openMembers(p)));
             e.add(new Menu.Entry("Warps do clã", Material.ENDER_PEARL, "Teleporte para as warps do clã.", () -> openWarps(p)));
-            if (leader) {
+            if (manager) {
                 e.add(new Menu.Entry("Convidar jogador", Material.NAME_TAG, "Convide alguém que esteja online.", () -> openInvitePicker(p)));
                 int n = store().requestsOf(me).size();
                 e.add(new Menu.Entry("Pedidos de entrada (" + n + ")", Material.PAPER, "Aceite ou recuse pedidos.", () -> openRequests(p)));
+            }
+            if (leader) {
+                e.add(new Menu.Entry("Renomear clã", Material.WRITABLE_BOOK, "Troque o nome (1 vez a cada " + renameCooldownDays() + " dias).", () -> askRename(p)));
                 e.add(new Menu.Entry("Deletar clã", Material.TNT, "Apaga o clã para todos.",
                         () -> confirm(p, "Deletar clã", "Apagar o clã " + mine.name() + " para sempre?", () -> delete(p), () -> openMenu(p))));
             } else {
@@ -351,9 +426,9 @@ final class ClanService {
     }
 
     private void askCreate(Player p) {
-        long left = store().millisUntilCanCreate(p.getUniqueId(), createCooldownMs());
+        long left = isAdmin(p) ? 0 : store().millisUntilCanCreate(p.getUniqueId(), createCooldownMs(), globalLimit());
         if (left > 0) {
-            Msg.err(p, "Você só pode abrir 1 clã por semana. Falta " + Punishments.formatDuration(left) + ".");
+            Msg.err(p, text(Clans.Result.WEEK_LIMIT) + " Falta " + Punishments.formatDuration(left) + ".");
             openMenu(p);
             return;
         }
@@ -361,6 +436,14 @@ final class ClanService {
                 name -> plugin.menus().ask(p, "Criar clã", "Tag do clã (até 6 letras/números; cor com § ou &, ex.: §6OTG):", "Tag", true,
                         tag -> create(p, name, tag, ""), () -> openMenu(p)),
                 () -> openMenu(p));
+    }
+
+    private void askRename(Player p) {
+        plugin.menus().ask(p, "Renomear clã", "Novo nome do clã (letras, números, _ ou -):", "Novo nome", false,
+                name -> {
+                    rename(p, name);
+                    openMenu(p);
+                }, () -> openMenu(p));
     }
 
     private void openList(Player p) {
@@ -412,28 +495,76 @@ final class ClanService {
         open(p, "Convite de clã", "Você foi convidado para o clã " + clan + ".", e);
     }
 
+    private String roleLabel(Info i, UUID id) {
+        if (id.equals(i.leader())) return "Líder";
+        return i.vices().contains(id) ? "Vice-líder" : "Membro";
+    }
+
     private void openMembers(Player p) {
         Info i = store().infoOf(p.getUniqueId());
         if (i == null) {
             openMenu(p);
             return;
         }
-        boolean leader = i.leader().equals(p.getUniqueId());
+        UUID me = p.getUniqueId();
+        boolean leader = i.leader().equals(me);
+        boolean vice = i.vices().contains(me);
         List<Menu.Entry> e = new ArrayList<>();
         for (UUID id : i.members()) {
             String n = nameOf(id);
-            boolean isLeader = id.equals(i.leader());
-            Runnable action = leader && !isLeader
-                    ? () -> confirm(p, "Expulsar", "Expulsar " + n + " do clã?", () -> {
-                        kick(p, id);
-                        openMembers(p);
-                    }, () -> openMembers(p))
-                    : () -> openMembers(p);
-            e.add(new Menu.Entry(n, Material.PLAYER_HEAD, isLeader ? "Líder" : leader ? "Clique para expulsar." : "Membro", action));
+            boolean target = id.equals(i.leader());
+            boolean targetVice = i.vices().contains(id);
+            Runnable action;
+            String hint = roleLabel(i, id);
+            if (id.equals(me) || target) {
+                action = () -> openMembers(p);
+            } else if (leader) {
+                action = () -> openMemberActions(p, id);
+                hint += " | clique para gerenciar";
+            } else if (vice && !targetVice) {
+                action = () -> confirm(p, "Expulsar", "Expulsar " + n + " do clã?", () -> {
+                    kick(p, id);
+                    openMembers(p);
+                }, () -> openMembers(p));
+                hint += " | clique para expulsar";
+            } else {
+                action = () -> openMembers(p);
+            }
+            e.add(new Menu.Entry(n, Material.PLAYER_HEAD, hint, action));
             if (e.size() >= 45) break;
         }
         e.add(back("Volta ao menu do clã.", () -> openMenu(p)));
         open(p, "Membros", i.members().size() + "/" + maxMembers(), e);
+    }
+
+    /** Leader only: promote or demote a vice-leader, or remove the member. */
+    private void openMemberActions(Player p, UUID id) {
+        Info i = store().infoOf(p.getUniqueId());
+        if (i == null || !i.leader().equals(p.getUniqueId()) || !i.members().contains(id)) {
+            openMembers(p);
+            return;
+        }
+        String n = nameOf(id);
+        List<Menu.Entry> e = new ArrayList<>();
+        if (i.vices().contains(id)) {
+            e.add(new Menu.Entry("Tirar de vice-líder", Material.RED_DYE, n + " volta a ser membro comum.", () -> {
+                demote(p, id);
+                openMemberActions(p, id);
+            }));
+        } else if (maxVices() > 0) {
+            e.add(new Menu.Entry("Promover a vice-líder", Material.GOLD_INGOT,
+                    "Pode convidar, aceitar pedidos e expulsar membros (" + i.vices().size() + "/" + maxVices() + ").", () -> {
+                        promote(p, id);
+                        openMemberActions(p, id);
+                    }));
+        }
+        e.add(new Menu.Entry("Expulsar do clã", Material.LEATHER_BOOTS, "Remove " + n + " do clã.",
+                () -> confirm(p, "Expulsar", "Expulsar " + n + " do clã?", () -> {
+                    kick(p, id);
+                    openMembers(p);
+                }, () -> openMemberActions(p, id))));
+        e.add(back("Volta aos membros.", () -> openMembers(p)));
+        open(p, n, roleLabel(i, id), e);
     }
 
     private void openRequests(Player p) {
