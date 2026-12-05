@@ -1,6 +1,7 @@
 package br.asthen.essentials.bukkit;
 
 import br.asthen.essentials.core.Clans;
+import br.asthen.essentials.core.Ranks;
 import br.asthen.essentials.core.Names;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -139,9 +140,26 @@ final class NameTags implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) refresh(p);
     }
 
-    private void refresh(Player p) {
+    /** Rank tag first, then the clan tag: [DONO][OTG]. Empty when the player has neither. */
+    private Component prefixOf(Player p) {
+        Component out = Component.empty();
+        boolean any = false;
+        Ranks.Rank rank = plugin.getConfig().getBoolean("ranks.show-tag", true) ? plugin.ranks().rankOf(p.getUniqueId()) : null;
+        if (rank != null) {
+            out = out.append(tagComponent(rank.tag()));
+            any = true;
+        }
         String tag = tagOf(p);
-        Component want = tag.isEmpty() ? null : tagComponent(tag).append(Component.text(" " + p.getName()));
+        if (!tag.isEmpty()) {
+            out = out.append(tagComponent(tag));
+            any = true;
+        }
+        return any ? out : null;
+    }
+
+    private void refresh(Player p) {
+        Component prefix = prefixOf(p);
+        Component want = prefix == null ? null : prefix.append(Component.text(" " + p.getName()));
         Component have = p.playerListName();
         if (want == null) {
             if (have != null && !have.equals(Component.text(p.getName()))) p.playerListName(null);
@@ -159,9 +177,8 @@ final class NameTags implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
         if (!enabled()) return;
-        String tag = tagOf(e.getPlayer());
-        if (tag.isEmpty()) return;
-        Component prefix = tagComponent(tag);
+        Component prefix = prefixOf(e.getPlayer());
+        if (prefix == null) return;
         ChatRenderer previous = e.renderer();
         // The tag goes in front of the whole line, outside the < > of the name: [OTG]<+Nome> mensagem
         e.renderer((source, name, message, viewer) -> prefix.append(previous.render(source, name, message, viewer)));

@@ -13,13 +13,15 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import br.asthen.essentials.core.Powers;
+import br.asthen.essentials.core.Ranks;
 import java.nio.file.Path;
 
 public final class AsthenEssentials extends JavaPlugin {
 
     private static final String[] COMMANDS = {"menu", "bussola", "adminitem", "painel", "sethome", "home", "delhome", "homes",
             "tpa", "tpaccept", "tpdeny", "kick", "ban", "tempban", "unban",
-            "mute", "unmute", "aessentials", "denunciar", "clan"};
+            "mute", "unmute", "aessentials", "denunciar", "clan", "dono"};
 
     private Places places;
     private Pickups pickups;
@@ -36,6 +38,8 @@ public final class AsthenEssentials extends JavaPlugin {
     private Reports reports;
     private Clans clans;
     private ClanService clanService;
+    private Ranks ranks;
+    private RankService rankService;
 
     @Override
     public void onEnable() {
@@ -55,6 +59,8 @@ public final class AsthenEssentials extends JavaPlugin {
         reports = new Reports(data.resolve("reports.log"));
         clans = new Clans(data.resolve("clans.json"));
         clanService = new ClanService(this);
+        ranks = new Ranks(data.resolve("ranks.json"));
+        rankService = new RankService(this);
 
         Commands handler = new Commands(this);
         for (String name : COMMANDS) {
@@ -71,6 +77,8 @@ public final class AsthenEssentials extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuItemListener(this, menuItem), this);
         getServer().getPluginManager().registerEvents(new AdminItemListener(this, adminItem), this);
         getServer().getPluginManager().registerEvents(new ItemGuard(menuItem, adminItem), this);
+        getServer().getPluginManager().registerEvents(rankService, this);
+        for (Player online : Bukkit.getOnlinePlayers()) rankService.apply(online); // after a /reload
         NameTags tags = new NameTags(this);
         getServer().getPluginManager().registerEvents(tags, this);
         tags.start();
@@ -88,6 +96,7 @@ public final class AsthenEssentials extends JavaPlugin {
 
     /** Menu, homes and /tpa only work in these worlds (config worlds.allowed, default: survival). */
     boolean inAllowedWorld(Player p) {
+        if (rankService.has(p, Powers.ANY_WORLD)) return true;
         for (String w : getConfig().getStringList("worlds.allowed")) {
             if (w.equalsIgnoreCase(p.getWorld().getName())) return true;
         }
@@ -151,6 +160,14 @@ public final class AsthenEssentials extends JavaPlugin {
 
     Clans clans() {
         return clans;
+    }
+
+    Ranks ranks() {
+        return ranks;
+    }
+
+    RankService rankService() {
+        return rankService;
     }
 
     ClanService clanService() {

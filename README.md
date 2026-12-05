@@ -152,3 +152,14 @@ Este projeto faz parte do ecossistema **Asthen**, um conjunto de plugins e ferra
 - [DiscordKitBridge](https://github.com/ElbsxS1/DiscordKitBridge)
 - [Lobby-Guard](https://github.com/ElbsxS1/Lobby-Guard)
 - [BOT-ASTHEN](https://github.com/contatorzlkz-prog/BOT-ASTHEN)
+
+## Donos, cargos e poderes (`/dono`)
+
+Só **donos** usam `/dono` (nem admin, nem op). O primeiro dono vem do `config.yml` (`owners: [SeuNick]`, vale quando você entra) ou do console (`dono add SeuNick`). Sem permissão para dar: o plugin concede sozinho aos donos.
+
+- **Menu dos donos** (`/dono`, baú no Java e formulário no Bedrock): criar cargos, editar tag, dar/tirar cargo, gerenciar donos.
+- **Tag do cargo** aparece antes do nome, com cores/negrito (`&6&lADM`): `[ADM][OTG]<Nome> oi`. O cargo **DONO** (`&4&lDONO`) já existe, é só dos donos e não pode ser apagado.
+- **Poder de cada cargo**: painel admin, teleporte (`/tp`), dar itens (`/give`), tempo e clima, voar, teleporte instantâneo (sem espera), menu em qualquer mundo, **homes extras**, **modos de jogo permitidos** (ex.: Staff só Sobrevivência e Espectador, vale para `/gamemode`) e **permissões extras** (qualquer permissão do servidor, como `minecraft.command.kill`).
+- **Prioridade**: o maior aparece primeiro na lista de cargos; cada jogador tem um cargo.
+- Comandos: `/dono add|remover <jogador>`, `criar <cargo> <tag>`, `apagar`, `tag`, `dar <jogador> <cargo>`, `tirar`, `poder <cargo> <poder> on|off`, `modo <cargo> <modo> on|off`, `homes <cargo> <n>`, `permissao <cargo> add|remover <perm>`, `cargos`, `donos`.
+- Dados em `ranks.json`. Não dê OP para quem tem cargo: OP ignora os limites dos cargos.

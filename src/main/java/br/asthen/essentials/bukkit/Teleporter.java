@@ -47,12 +47,13 @@ final class Teleporter {
             return;
         }
         String key = "tp:" + p.getUniqueId();
-        long left = cooldowns.remaining(key);
+        boolean instant = plugin.rankService().has(p, br.asthen.essentials.core.Powers.NO_TP_DELAY);
+        long left = instant ? 0 : cooldowns.remaining(key);
         if (left > 0) {
             Msg.err(p, "Aguarde " + left + "s para teleportar de novo.");
             return;
         }
-        int warmup = Math.max(0, plugin.getConfig().getInt("teleport.warmup-seconds", 5));
+        int warmup = instant ? 0 : Math.max(0, plugin.getConfig().getInt("teleport.warmup-seconds", 5));
         if (warmup == 0) {
             finish(p, target, key, what);
             return;

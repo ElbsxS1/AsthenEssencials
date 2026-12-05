@@ -31,3 +31,9 @@ clan:
 
 tags:
   enabled: true              # mostra a tag do clã antes do nome: [OTG]<Nome> no chat e [OTG] Nome na lista de jogadores (só visual). A cor e o negrito vêm dos códigos na própria tag (§6§lOTG ou &6&lOTG), iguais para Java e Bedrock
+
+# Donos e cargos (/dono). Só os donos usam /dono, nem admin nem op.
+# Para criar o primeiro dono: ponha seu nick aqui e entre no servidor, ou rode no console: dono add SeuNick
+owners: []
+ranks:
+  show-tag: true             # mostra a tag do cargo antes do nome: [DONO][OTG]<Nome> (precisa de tags.enabled)

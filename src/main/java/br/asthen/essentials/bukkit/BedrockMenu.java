@@ -42,9 +42,9 @@ final class BedrockMenu {
             case LIME_CONCRETE -> new Style("§2", "textures/ui/check");
             case RED_CONCRETE -> new Style("§4", "textures/ui/cancel");
             case COMPARATOR -> new Style("§8", "textures/ui/settings_glyph_color_2x");
-            case CHEST -> new Style("§6", "textures/items/chest_minecart");
+            case CHEST -> new Style("§6", "textures/blocks/chest_front");
             case ENDER_CHEST -> new Style("§5", "textures/items/ender_eye");
-            case BELL -> new Style("§6", "textures/items/bell");
+            case BELL -> new Style("§6", "textures/ui/mute_on");
             case BOOK -> new Style("§1", "textures/items/book_normal");
             case NAME_TAG -> new Style("§6", "textures/items/name_tag");
             case WHITE_BANNER -> new Style("§8", "textures/items/banner_pattern");
