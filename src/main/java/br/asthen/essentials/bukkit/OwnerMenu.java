@@ -82,7 +82,7 @@ final class OwnerMenu {
         e.add(entry(p, "Cargos", Material.NAME_TAG, "Ver e configurar os cargos (tags) e seus poderes.", () -> ranksList(p)));
         e.add(entry(p, "Criar cargo", Material.WRITABLE_BOOK, "Cria uma tag nova (Staff, Adm...).", () -> askCreate(p)));
         e.add(entry(p, "Dar ou tirar cargo", Material.PLAYER_HEAD, "Escolhe um jogador e o cargo dele.", () ->
-                pickPlayer(p, "Dar cargo a quem?", id -> pickRank(p, id), this::open)));
+                pickPlayer(p, "Dar cargo a quem?", id -> pickRank(p, id), () -> open(p))));
         e.add(entry(p, "Donos", Material.NETHER_STAR, "Ver, adicionar e remover donos.", () -> owners(p)));
         e.add(entry(p, "Aplicar agora", Material.COMPARATOR, "Reaplica os poderes em todos os jogadores online.", () -> {
             service.applyAll();
