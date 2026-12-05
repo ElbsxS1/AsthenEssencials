@@ -90,8 +90,16 @@ commands:
     description: Sistema de clãs (sem argumentos abre o menu).
     usage: /clan [criar|convidar|aceitar|recusar|pedir|pedidos|expulsar|sair|deletar|tag|bio|setwarp|delwarp|warp|lista|info]
     permission: asthenessentials.clan
+  dono:
+    description: Menu dos donos - cargos, tags e poderes (só donos).
+    usage: /dono [add|remover|donos|cargos|criar|apagar|tag|dar|tirar|poder|modo|homes|permissao]
+    permission: asthenessentials.owner
+    permission-message: Só os donos do servidor podem usar isso.
 
 permissions:
+  asthenessentials.owner:
+    description: Só donos. Nunca vem de op nem de padrão; é dado pelo próprio plugin.
+    default: false
   asthenessentials.admin:
     description: Comandos de administração e moderação.
     default: op

@@ -31,6 +31,7 @@ public final class TestMain {
         clans(dir);
         clans2(dir);
         reports(dir);
+        ranks(dir);
         tags();
         System.out.println(pass + " ok, " + fail + " falhas");
         if (fail > 0) System.exit(1);
@@ -201,6 +202,44 @@ public final class TestMain {
         check("tag codes", Names.validTag("§6OTG") && Names.validTag("&6O&cTG") && Names.validTag("OTG") && !Names.validTag("§6")
                 && !Names.validTag("TOOLONGX") && !Names.validTag("§6TOOLONGX") && !Names.validTag("a§"));
         check("tag plain/normalize", Names.plainTag(Names.normalizeTag("&6O&cTG")).equals("OTG") && Names.normalizeTag("&6OTG").equals("§6OTG"));
+    }
+
+    static void ranks(Path d) {
+        Path f = d.resolve("ranks.json");
+        Ranks r = new Ranks(f);
+        UUID boss = UUID.randomUUID(), ana = UUID.randomUUID(), bia = UUID.randomUUID();
+        check("ranks owner rank exists", r.get("dono") != null && r.get("dono").powers().size() == Powers.values().length);
+        check("ranks owner rank protected", r.delete("dono") == Ranks.Result.PROTECTED
+                && r.setPower("dono", Powers.GIVE, false) == Ranks.Result.PROTECTED
+                && r.give(ana, "dono") == Ranks.Result.PROTECTED);
+        check("ranks create", r.create("Staff", "&b&lSTAFF") == Ranks.Result.OK && r.get("staff") != null
+                && r.create("staff", "X") == Ranks.Result.EXISTS && r.create("a", "X") == Ranks.Result.INVALID
+                && r.create("bad name", "X") == Ranks.Result.INVALID && r.create("ok1", "TAGGRANDE") == Ranks.Result.INVALID);
+        check("ranks powers and modes", r.setPower("staff", Powers.TELEPORT, true) == Ranks.Result.OK
+                && r.setMode("staff", "spectator", true) == Ranks.Result.OK && r.setMode("staff", "foo", true) == Ranks.Result.INVALID
+                && r.setExtraHomes("staff", 3) == Ranks.Result.OK && r.setPriority("staff", 50) == Ranks.Result.OK);
+        check("ranks perms", r.addPerm("staff", "minecraft.command.kill") == Ranks.Result.OK
+                && r.addPerm("staff", "minecraft.command.kill") == Ranks.Result.ALREADY
+                && r.addPerm("staff", "Bad Node!") == Ranks.Result.INVALID
+                && r.get("staff").extraPerms().size() == 1);
+        check("ranks give and read", r.give(ana, "staff") == Ranks.Result.OK && r.give(ana, "staff") == Ranks.Result.ALREADY
+                && r.rankOf(ana).id().equals("staff") && r.has(ana, Powers.TELEPORT) && !r.has(ana, Powers.GIVE)
+                && r.extraHomes(ana) == 3 && r.rankOf(bia) == null && r.powersOf(bia).isEmpty());
+        check("ranks modes limit", r.allowedModes(ana).equals(java.util.Set.of("survival", "spectator"))
+                && r.allowedModes(bia) == null);
+        check("ranks owners", r.addOwner(boss) == Ranks.Result.OK && r.addOwner(boss) == Ranks.Result.ALREADY
+                && r.isOwner(boss) && r.rankOf(boss).id().equals("dono") && r.allowedModes(boss) == null
+                && r.has(boss, Powers.PAINEL) && r.removeOwner(boss) == Ranks.Result.LAST_OWNER);
+        check("ranks owner takes over rank", r.addOwner(ana) == Ranks.Result.OK && r.rankOf(ana).id().equals("dono")
+                && r.removeOwner(ana) == Ranks.Result.OK && r.rankOf(ana) == null);
+        r.give(bia, "staff");
+        Ranks again = new Ranks(f);
+        check("ranks persist", again.rankOf(bia).id().equals("staff") && again.isOwner(boss) && again.get("staff").priority() == 50
+                && again.get("staff").tag().equals("&b&lSTAFF") && again.get("staff").gamemodes().contains("spectator")
+                && again.holdersOf("staff").equals(java.util.List.of(bia)));
+        check("ranks list order", again.list().get(0).id().equals("dono") && again.list().get(1).id().equals("staff"));
+        check("ranks delete clears holders", again.delete("staff") == Ranks.Result.OK && again.rankOf(bia) == null
+                && again.delete("staff") == Ranks.Result.NOT_FOUND);
     }
 
     static void reports(Path d) {

@@ -51,6 +51,7 @@ final class Commands implements TabExecutor {
                 case "aessentials" -> admin(s, a);
                 case "denunciar" -> denunciar(s, a);
                 case "clan" -> plugin.clanService().command(s, a);
+                case "dono" -> plugin.rankService().command(s, a);
                 default -> false;
             };
         } catch (RuntimeException e) {
@@ -127,7 +128,7 @@ final class Commands implements TabExecutor {
         if (p == null) return true;
         if (!plugin.requireAllowedWorld(p)) return true;
         String name = a.length > 0 ? a[0] : "home";
-        int max = plugin.getConfig().getInt("homes.max", 5);
+        int max = plugin.getConfig().getInt("homes.max", 5) + plugin.ranks().extraHomes(p.getUniqueId());
         switch (plugin.places().setHome(p.getUniqueId(), name, Teleporter.toLoc(p.getLocation()), max)) {
             case OK -> Msg.ok(p, "Home '" + name.toLowerCase() + "' definida.");
             case LIMIT -> Msg.err(p, "Limite de " + max + " homes. Apague uma com /delhome.");
@@ -385,6 +386,7 @@ final class Commands implements TabExecutor {
         String name = cmd.getName().toLowerCase(Locale.ROOT);
         String cur = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         if (name.equals("clan")) return plugin.clanService().tab(s, a);
+        if (name.equals("dono")) return plugin.rankService().tab(s, a);
         List<String> out = new ArrayList<>();
         boolean playerArg = switch (name) {
             case "tpa", "kick", "ban", "tempban", "mute", "denunciar" -> a.length == 1;
