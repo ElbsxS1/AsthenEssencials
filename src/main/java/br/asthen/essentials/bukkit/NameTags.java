@@ -15,6 +15,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scoreboard.Team;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -159,6 +161,7 @@ final class NameTags implements Listener {
 
     private void refresh(Player p) {
         Component prefix = prefixOf(p);
+        updateNameplate(p, prefix);
         Component want = prefix == null ? null : prefix.append(Component.text(" " + p.getName()));
         Component have = p.playerListName();
         if (want == null) {
@@ -166,6 +169,40 @@ final class NameTags implements Listener {
         } else if (!want.equals(have)) {
             p.playerListName(want);
         }
+    }
+
+    // ------------------------------------------------------------------ tag above the head
+    private static String teamName(Player p) {
+        return "ae" + p.getUniqueId().toString().replace("-", "").substring(0, 12);
+    }
+
+    /** The name over the head shows the scoreboard team prefix, for Java and Bedrock (Geyser). */
+    private void updateNameplate(Player p, Component prefix) {
+        if (!plugin.getConfig().getBoolean("tags.nameplate", true)) prefix = null;
+        var board = Bukkit.getScoreboardManager().getMainScoreboard();
+        Team team = board.getTeam(teamName(p));
+        if (prefix == null) {
+            if (team != null) team.unregister();
+            return;
+        }
+        if (team == null) team = board.registerNewTeam(teamName(p));
+        Component full = prefix.append(Component.text(" "));
+        if (!full.equals(team.prefix())) team.prefix(full);
+        if (!team.hasEntry(p.getName())) team.addEntry(p.getName());
+    }
+
+    void clearNameplates() {
+        var board = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Team t = board.getTeam(teamName(p));
+            if (t != null) t.unregister();
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Team t = Bukkit.getScoreboardManager().getMainScoreboard().getTeam(teamName(e.getPlayer()));
+        if (t != null) t.unregister();
     }
 
     @EventHandler

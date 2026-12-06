@@ -39,6 +39,7 @@ public final class AsthenEssentials extends JavaPlugin {
     private Clans clans;
     private ClanService clanService;
     private Ranks ranks;
+    private NameTags tags;
     private RankService rankService;
 
     @Override
@@ -79,11 +80,16 @@ public final class AsthenEssentials extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ItemGuard(menuItem, adminItem), this);
         getServer().getPluginManager().registerEvents(rankService, this);
         for (Player online : Bukkit.getOnlinePlayers()) rankService.apply(online); // after a /reload
-        NameTags tags = new NameTags(this);
+        tags = new NameTags(this);
         getServer().getPluginManager().registerEvents(tags, this);
         tags.start();
         boolean floodgate = Bukkit.getPluginManager().getPlugin("floodgate") != null;
         getLogger().info("AsthenEssentials ativo. Menu Bedrock (Floodgate): " + (floodgate ? "sim" : "não, usando baú para todos"));
+    }
+
+    @Override
+    public void onDisable() {
+        if (tags != null) tags.clearNameplates();
     }
 
     void reload() {
