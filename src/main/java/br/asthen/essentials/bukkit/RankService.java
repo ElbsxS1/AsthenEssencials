@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -110,6 +111,12 @@ final class RankService implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         attachments.remove(e.getPlayer().getUniqueId());
         flyGranted.remove(e.getPlayer().getUniqueId());
+    }
+
+    /** Players with the invulnerable power take no damage at all. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p && has(p, Powers.INVULNERABLE)) e.setCancelled(true);
     }
 
     /** Ranks limit which game modes a player can pick with /gamemode (owners and players without a rank are not limited). */

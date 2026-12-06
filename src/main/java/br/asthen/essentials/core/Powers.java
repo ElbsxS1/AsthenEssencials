@@ -11,6 +11,7 @@ public enum Powers {
     TIME_WEATHER("Tempo e clima", "Usar /time e /weather.", List.of("minecraft.command.time", "minecraft.command.weather")),
     FLY("Voar", "Pode voar no modo sobrevivência.", List.of()),
     NO_TP_DELAY("Teleporte instantâneo", "Homes e /tpa sem espera nem recarga.", List.of()),
+    INVULNERABLE("Invulnerável", "Não toma dano de nenhum tipo (queda, monstro, jogador, fogo, void).", List.of()),
     ANY_WORLD("Menu em qualquer mundo", "Usa menu, homes e /tpa fora da sobrevivência.", List.of());
 
     private final String label;
