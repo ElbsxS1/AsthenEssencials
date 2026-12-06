@@ -21,7 +21,7 @@ public final class AsthenEssentials extends JavaPlugin {
 
     private static final String[] COMMANDS = {"menu", "bussola", "adminitem", "painel", "sethome", "home", "delhome", "homes",
             "tpa", "tpaccept", "tpdeny", "kick", "ban", "tempban", "unban",
-            "mute", "unmute", "aessentials", "denunciar", "clan", "dono"};
+            "mute", "unmute", "aessentials", "denunciar", "clan", "dono", "modo"};
 
     private Places places;
     private Pickups pickups;

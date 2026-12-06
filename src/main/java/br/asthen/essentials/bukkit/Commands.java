@@ -52,6 +52,7 @@ final class Commands implements TabExecutor {
                 case "denunciar" -> denunciar(s, a);
                 case "clan" -> plugin.clanService().command(s, a);
                 case "dono" -> plugin.rankService().command(s, a);
+                case "modo" -> modo(s);
                 default -> false;
             };
         } catch (RuntimeException e) {
@@ -62,6 +63,13 @@ final class Commands implements TabExecutor {
     }
 
     // ------------------------------------------------------------------ helpers
+    /** /modo: switches between the game modes of the player's rank (survival/spectator for the adm). */
+    private boolean modo(CommandSender s) {
+        Player p = player(s);
+        if (p != null) plugin.rankService().switchMode(p);
+        return true;
+    }
+
     private static Player player(CommandSender s) {
         if (s instanceof Player p) return p;
         Msg.err(s, "Só jogadores podem usar este comando.");

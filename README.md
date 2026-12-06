@@ -159,7 +159,20 @@ Só **donos** usam `/dono` (nem admin, nem op). O primeiro dono vem do `config.y
 
 - **Menu dos donos** (`/dono`, baú no Java e formulário no Bedrock): criar cargos, editar tag, dar/tirar cargo, gerenciar donos.
 - **Tag do cargo** aparece antes do nome (chat, lista e em cima da cabeça do jogador), com cores/negrito (`&6&lADM`): `[ADM][OTG]<Nome> oi`. O cargo **DONO** (`&4&lDONO`) já existe, é só dos donos e não pode ser apagado.
-- **Poder de cada cargo**: painel admin, teleporte (`/tp`), dar itens (`/give`), tempo e clima, voar, teleporte instantâneo (sem espera), menu em qualquer mundo, **homes extras**, **modos de jogo permitidos** (ex.: Staff só Sobrevivência e Espectador, vale para `/gamemode`) e **permissões extras** (qualquer permissão do servidor, como `minecraft.command.kill`).
+- **Poder de cada cargo**: painel admin, teleporte (`/tp`), dar itens (`/give`), tempo e clima, voar, teleporte instantâneo (sem espera), menu em qualquer mundo, **homes extras**, **modos de jogo permitidos** (ex.: Staff só Sobrevivência e Espectador; troca pela vara, pelo painel ou `/modo`, sem `/gamemode`) e **permissões extras** (qualquer permissão do servidor, como `minecraft.command.kill`).
 - **Prioridade**: o maior aparece primeiro na lista de cargos; cada jogador tem um cargo.
 - Comandos: `/dono add|remover <jogador>`, `criar <cargo> <tag>`, `apagar`, `tag`, `dar <jogador> <cargo>`, `tirar`, `poder <cargo> <poder> on|off`, `modo <cargo> <modo> on|off`, `homes <cargo> <n>`, `permissao <cargo> add|remover <perm>`, `cargos`, `donos`.
 - Dados em `ranks.json`. Não dê OP para quem tem cargo: OP ignora os limites dos cargos.
+
+### Cargo ADM pronto (anti-corrupção)
+
+O plugin cria sozinho, uma vez, o cargo **ADM** (`&c&lADM`). Os donos podem editar ou apagar depois.
+
+- **Invulnerável**: não toma dano de nada, não morre (nem com `/kill`), não perde fome; no void volta ao spawn. Se morrer por algum plugin, não perde nem dropa nada.
+- **Sem itens**: não dropa, não pega do chão, não abre baú, ender chest, mochila nem comércio e **não pega itens de jogadores** pelo painel (só olha). Sem `/give`.
+- **Vara fixa**: o Painel Admin é entregue sozinho, fica sempre no inventário e não sai (nem drop, nem baú, nem moldura).
+- **Sem kit**: o plugin não entrega nada além da vara. (Kits de outros plugins, como o DiscordKitBridge, precisam ser bloqueados lá.)
+- **Teleporte imediato**: no painel, Jogadores online > jogador > **Teleportar até**; vai na hora, sem espera, em qualquer mundo.
+- **Sobrevivência <-> Espectador sem comando**: agachado + botão direito com a vara, botão **Trocar modo de jogo** no painel, ou `/modo`. Ao sair do espectador dentro de uma parede, o plugin coloca o adm em cima do chão.
+- Esses poderes (**Invulnerável**, **Sem itens**, **Vara fixa**) são opções de qualquer cargo no `/dono`. Os donos não recebem as três.
+- O `/gamemode` do Minecraft também muda o modo dos outros jogadores, por isso só donos o recebem. Cargos usam `/modo`.

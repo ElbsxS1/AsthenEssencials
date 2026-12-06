@@ -48,6 +48,10 @@ final class AdminItemListener implements Listener {
             Msg.err(p, "Sem permissão. Este item é só para administradores.");
             return;
         }
+        if (p.isSneaking()) { // agachado + botão direito: sobrevivência <-> espectador, sem comando
+            plugin.rankService().switchMode(p);
+            return;
+        }
         plugin.adminMenu().openMain(p);
     }
 

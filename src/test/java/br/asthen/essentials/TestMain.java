@@ -208,7 +208,15 @@ public final class TestMain {
         Path f = d.resolve("ranks.json");
         Ranks r = new Ranks(f);
         UUID boss = UUID.randomUUID(), ana = UUID.randomUUID(), bia = UUID.randomUUID();
-        check("ranks owner rank exists", r.get("dono") != null && r.get("dono").powers().size() == Powers.values().length);
+        check("ranks owner rank exists", r.get("dono") != null && r.get("dono").powers().size() == java.util.Arrays.stream(Powers.values()).filter(Powers::ownerDefault).count()
+                && !r.has(UUID.randomUUID(), Powers.NO_ITEMS));
+        Ranks.Rank adm = r.get("adm");
+        check("ranks adm ready-made", adm != null && adm.tag().equals("&c&lADM") && adm.powers().contains(Powers.INVULNERABLE)
+                && adm.powers().contains(Powers.NO_ITEMS) && adm.powers().contains(Powers.KEEP_ROD) && adm.powers().contains(Powers.PAINEL)
+                && !adm.powers().contains(Powers.GIVE) && !adm.powers().contains(Powers.TELEPORT)
+                && adm.gamemodes().equals(java.util.Set.of("survival", "spectator")) && adm.priority() == 900);
+        check("ranks owner has no restriction powers", !r.get("dono").powers().contains(Powers.NO_ITEMS)
+                && !r.get("dono").powers().contains(Powers.INVULNERABLE) && !r.get("dono").powers().contains(Powers.KEEP_ROD));
         check("ranks owner rank protected", r.delete("dono") == Ranks.Result.PROTECTED
                 && r.setPower("dono", Powers.GIVE, false) == Ranks.Result.PROTECTED
                 && r.give(ana, "dono") == Ranks.Result.PROTECTED);
@@ -237,7 +245,8 @@ public final class TestMain {
         check("ranks persist", again.rankOf(bia).id().equals("staff") && again.isOwner(boss) && again.get("staff").priority() == 50
                 && again.get("staff").tag().equals("&b&lSTAFF") && again.get("staff").gamemodes().contains("spectator")
                 && again.holdersOf("staff").equals(java.util.List.of(bia)));
-        check("ranks list order", again.list().get(0).id().equals("dono") && again.list().get(1).id().equals("staff"));
+        check("ranks list order", again.list().get(0).id().equals("dono") && again.list().get(1).id().equals("adm") && again.list().get(2).id().equals("staff"));
+        check("ranks adm deleted stays deleted", again.delete("adm") == Ranks.Result.OK && new Ranks(f).get("adm") == null);
         check("ranks delete clears holders", again.delete("staff") == Ranks.Result.OK && again.rankOf(bia) == null
                 && again.delete("staff") == Ranks.Result.NOT_FOUND);
     }
