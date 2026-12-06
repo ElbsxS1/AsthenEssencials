@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
  */
 public final class Ranks {
     public static final String OWNER_RANK = "dono";
+    public static final String ADM_RANK = "adm";
     public static final List<String> MODES = List.of("survival", "creative", "adventure", "spectator");
     private static final Pattern ID = Pattern.compile("^[a-z0-9_]{2,16}$");
     private static final Pattern NODE = Pattern.compile("^[a-z0-9_.*-]{3,80}$");
@@ -43,11 +44,13 @@ public final class Ranks {
     private final Map<String, R> ranks = new LinkedHashMap<>();
     private final Map<UUID, String> holders = new LinkedHashMap<>();
     private final Set<UUID> owners = new LinkedHashSet<>();
+    private final Set<String> seeded = new LinkedHashSet<>();
 
     public Ranks(Path file) {
         this.file = file;
         load();
         ensureOwnerRank();
+        seedAdm();
     }
 
     // ------------------------------------------------------------------ persistence
@@ -88,7 +91,24 @@ public final class Ranks {
                 }
             }
         }
+        if (root.get("seeded") instanceof List<?> l) {
+            for (Object o : l) if (o instanceof String s) seeded.add(s);
+        }
         holders.values().removeIf(id -> !ranks.containsKey(id));
+    }
+
+    /** The ready-made "adm" rank is created once. After that the owners may edit or delete it for good. */
+    private void seedAdm() {
+        if (!seeded.add(ADM_RANK)) return;
+        if (!ranks.containsKey(ADM_RANK)) {
+            R r = new R();
+            r.tag = "&c&lADM";
+            r.priority = 900;
+            r.powers.addAll(EnumSet.of(Powers.PAINEL, Powers.INVULNERABLE, Powers.NO_ITEMS, Powers.KEEP_ROD, Powers.NO_TP_DELAY));
+            r.modes.addAll(List.of("survival", "spectator"));
+            ranks.put(ADM_RANK, r);
+        }
+        save();
     }
 
     private void ensureOwnerRank() {
@@ -99,7 +119,8 @@ public final class Ranks {
             return n;
         });
         r.priority = 1000;
-        r.powers.addAll(EnumSet.allOf(Powers.class));
+        r.powers.removeIf(p -> !p.ownerDefault());
+        for (Powers p : Powers.values()) if (p.ownerDefault()) r.powers.add(p);
         r.modes.addAll(MODES);
         save();
     }
@@ -127,6 +148,7 @@ public final class Ranks {
         List<Object> os = new ArrayList<>();
         for (UUID u : owners) os.add(u.toString());
         root.put("owners", os);
+        root.put("seeded", new ArrayList<Object>(seeded));
         JsonFile.save(file, root);
     }
 

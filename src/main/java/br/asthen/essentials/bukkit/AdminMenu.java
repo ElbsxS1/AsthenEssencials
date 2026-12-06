@@ -1,5 +1,6 @@
 package br.asthen.essentials.bukkit;
 
+import br.asthen.essentials.core.Powers;
 import br.asthen.essentials.core.Punishments;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -68,8 +69,16 @@ final class AdminMenu {
         if (!allowed(p)) return;
         List<Menu.Entry> e = new ArrayList<>();
         e.add(new Menu.Entry("Jogadores online", Material.PLAYER_HEAD,
-                "Ver inventário e baú do ender,\nexpulsar, silenciar ou banir.", () -> openPlayers(p)));
-        if (backpackPlugin() != null) {
+                "Ir até o jogador, ver inventário e baú do ender,\nexpulsar, silenciar ou banir.", () -> openPlayers(p)));
+        java.util.List<String> modes = plugin.rankService().modesFor(p);
+        if (plugin.rankService().canSwitchMode(p) && modes.size() > 1) {
+            e.add(new Menu.Entry("Trocar modo de jogo", Material.ENDER_EYE, "Agora: " + OwnerMenu.modeName(p.getGameMode().name().toLowerCase(java.util.Locale.ROOT))
+                    + ".\nClique para trocar (sobrevivência/espectador).\nTambém: agachado + botão direito com a vara, ou /modo.", () -> {
+                plugin.rankService().switchMode(p);
+                openMain(p);
+            }));
+        }
+        if (backpackPlugin() != null && !plugin.rankService().has(p, Powers.NO_ITEMS)) {
             e.add(new Menu.Entry("Mochilas", Material.PURPLE_SHULKER_BOX,
                     "Ver a mochila de qualquer jogador que tenha uma.", () -> openBackpacks(p)));
         }
@@ -121,6 +130,10 @@ final class AdminMenu {
     /** Opens the live backpack of the account (the same one its owner uses) to this admin. */
     @SuppressWarnings("unchecked")
     private void openOwnerBackpack(Player p, java.util.UUID id) {
+        if (plugin.rankService().has(p, Powers.NO_ITEMS)) {
+            Msg.err(p, "Seu cargo não pode abrir mochilas.");
+            return;
+        }
         org.bukkit.plugin.Plugin bp = backpackPlugin();
         if (bp == null) return;
         try {
@@ -156,8 +169,14 @@ final class AdminMenu {
         if (t == null) return;
         String name = t.getName();
         List<Menu.Entry> e = new ArrayList<>();
-        e.add(new Menu.Entry("Ver inventário", Material.CHEST, "Clique em um item para pegá-lo\n(armadura, espada, o que for).", () -> viewInventory(p, id)));
-        e.add(new Menu.Entry("Ver baú do ender", Material.ENDER_CHEST, "Clique em um item para pegá-lo.", () -> viewEnder(p, id)));
+        boolean lookOnly = plugin.rankService().has(p, Powers.NO_ITEMS);
+        if (!t.equals(p)) {
+            e.add(new Menu.Entry("Teleportar até " + name, Material.ENDER_PEARL, "Vai agora, sem espera.", () -> goTo(p, id)));
+        }
+        e.add(new Menu.Entry("Ver inventário", Material.CHEST, lookOnly ? "Só olhar (seu cargo não pega itens)."
+                : "Clique em um item para pegá-lo\n(armadura, espada, o que for).", () -> viewInventory(p, id)));
+        e.add(new Menu.Entry("Ver baú do ender", Material.ENDER_CHEST, lookOnly ? "Só olhar (seu cargo não pega itens)."
+                : "Clique em um item para pegá-lo.", () -> viewEnder(p, id)));
         if (!t.equals(p)) { // never punish yourself by accident
             if (plugin.punishments().active(Punishments.Kind.MUTE, id) != null) {
                 e.add(new Menu.Entry("Remover silêncio", Material.BELL, name + " já está silenciado.\nClique para liberar o chat.", () -> {
@@ -174,6 +193,18 @@ final class AdminMenu {
                 () -> homes.openPlayerHomes(p, id, () -> openPlayer(p, id))));
         e.add(back("Volta à lista de jogadores.", () -> openPlayers(p)));
         plugin.menus().open(p, new Menu("Gerenciar " + name, "O que fazer com " + name + "?", e));
+    }
+
+    /** Instant teleport to a player, no warmup and no cooldown, in any world. */
+    private void goTo(Player p, UUID id) {
+        if (!allowed(p)) return;
+        Player t = online(p, id);
+        if (t == null) return;
+        plugin.getLogger().info(p.getName() + " teleportou até " + t.getName());
+        p.teleportAsync(t.getLocation()).thenAccept(ok -> {
+            if (ok) Msg.ok(p, "Você foi até " + t.getName() + ".");
+            else Msg.err(p, "Não deu para teleportar.");
+        });
     }
 
     // ------------------------------------------------------------------ views

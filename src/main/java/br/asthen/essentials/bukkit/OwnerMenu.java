@@ -148,7 +148,7 @@ final class OwnerMenu {
                     "Apagar o cargo " + id + "?", () -> result(p, ranks().delete(id), () -> ranksList(p)), () -> rank(p, id))));
         }
         e.add(back(p, "Lista de cargos", () -> ranksList(p)));
-        show(p, "Cargo " + id, "Tag: [" + plain(r) + "]\nPrioridade: " + r.priority() + "\nPoderes: " + (owner ? "todos" : r.powers().size())
+        show(p, "Cargo " + id, "Tag: [" + plain(r) + "]\nPrioridade: " + r.priority() + "\nPoderes: " + (owner ? "todos os normais" : r.powers().size())
                 + "\nModos: " + modes(r) + "\nHomes extras: " + r.extraHomes(), e);
     }
 
@@ -201,11 +201,11 @@ final class OwnerMenu {
         for (String mode : Ranks.MODES) {
             boolean on = r.gamemodes().contains(mode);
             e.add(entry(p, (on ? "PERMITIDO: " : "BLOQUEADO: ") + modeName(mode), on ? Material.LIME_CONCRETE : Material.RED_CONCRETE,
-                    "Com /gamemode, este cargo " + (on ? "pode" : "não pode") + " usar o modo " + modeName(mode) + ".\nClique para trocar.",
+                    "Pela vara (agachado + direito), pelo painel ou /modo, este cargo " + (on ? "pode" : "não pode") + " usar o modo " + modeName(mode) + ".\nClique para trocar.",
                     () -> result(p, ranks().setMode(id, mode, !on), () -> modes(p, id))));
         }
         e.add(back(p, "Cargo " + id, () -> rank(p, id)));
-        show(p, "Modos de " + id, "Marque os modos que o cargo pode usar.\nSe nenhum estiver marcado, o cargo não usa /gamemode.", e);
+        show(p, "Modos de " + id, "Marque os modos que o cargo pode usar.\nA vara e o /modo alternam entre os marcados.\nSe nenhum estiver marcado, o cargo não troca de modo.", e);
     }
 
     private void perms(Player p, String id) {

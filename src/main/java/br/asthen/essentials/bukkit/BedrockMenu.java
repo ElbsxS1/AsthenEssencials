@@ -43,6 +43,7 @@ final class BedrockMenu {
             case RED_CONCRETE -> new Style("§4", "textures/ui/cancel");
             case COMPARATOR -> new Style("§8", "textures/ui/settings_glyph_color_2x");
             case CHEST -> new Style("§6", "textures/blocks/chest_front");
+            case ENDER_EYE -> new Style("§5", "textures/items/ender_eye");
             case ENDER_CHEST -> new Style("§5", "textures/items/ender_eye");
             case BELL -> new Style("§6", "textures/ui/mute_on");
             case BOOK -> new Style("§1", "textures/items/book_normal");

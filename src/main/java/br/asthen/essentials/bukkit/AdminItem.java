@@ -34,6 +34,8 @@ final class AdminItem {
         ItemMeta meta = it.getItemMeta();
         meta.displayName(Component.text("Painel Admin", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(Component.text("Botão direito: gerenciar jogadores.", NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false),
+                Component.text("Agachado + direito: sobrevivência/espectador.", NamedTextColor.GRAY)
                 .decoration(TextDecoration.ITALIC, false)));
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         it.setItemMeta(meta);

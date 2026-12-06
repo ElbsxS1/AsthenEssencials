@@ -13,6 +13,26 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.entity.Entity;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -70,10 +90,16 @@ final class RankService implements Listener {
         if (rank != null) {
             PermissionAttachment att = p.addAttachment(plugin);
             for (Powers power : powers) for (String node : power.nodes()) att.setPermission(node, true);
-            if (!rank.gamemodes().isEmpty() || owner) att.setPermission("minecraft.command.gamemode", true);
+            // the vanilla /gamemode also changes OTHER players, so only owners get it; ranks switch mode with /modo or the rod
+            if (owner) att.setPermission("minecraft.command.gamemode", true);
             for (String node : rank.extraPerms()) att.setPermission(node, true);
             if (owner) att.setPermission(OWNER_PERMISSION, true);
             attachments.put(id, att);
+        }
+        if (!p.hasPermission(AdminItem.PERMISSION)) {
+            plugin.adminItem().purge(p); // lost the panel power: the rod goes too
+        } else if (powers.contains(Powers.KEEP_ROD) && !plugin.adminItem().has(p) && !plugin.adminItem().give(p)) {
+            Msg.err(p, "Esvazie um espaço no inventário: sua vara do Painel Admin não coube.");
         }
         boolean fly = powers.contains(Powers.FLY);
         if (fly) {
@@ -110,6 +136,169 @@ final class RankService implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         attachments.remove(e.getPlayer().getUniqueId());
         flyGranted.remove(e.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------ safety powers
+    private boolean noItems(Player p) {
+        return has(p, Powers.NO_ITEMS);
+    }
+
+    /** Invulnerable: no damage of any kind. Falling into the void sends the player back to the world spawn. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !has(p, Powers.INVULNERABLE)) return;
+        e.setCancelled(true);
+        if (e.getCause() == EntityDamageEvent.DamageCause.VOID && p.getLocation().getY() < p.getWorld().getMinHeight()) {
+            p.setFallDistance(0);
+            p.teleportAsync(p.getWorld().getSpawnLocation());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent e) {
+        if (e.getEntity() instanceof Player p && has(p, Powers.INVULNERABLE) && e.getFoodLevel() < p.getFoodLevel()) e.setCancelled(true);
+    }
+
+    /** Last line of defence (a plugin that sets the health to 0): nothing is dropped and nothing is lost. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent e) {
+        Player p = e.getPlayer();
+        if (has(p, Powers.INVULNERABLE) || noItems(p)) {
+            e.setKeepInventory(true);
+            e.setKeepLevel(true);
+            e.setDroppedExp(0);
+            e.getDrops().clear();
+        } else if (has(p, Powers.KEEP_ROD)) {
+            e.getDrops().removeIf(plugin.adminItem()::is);
+        }
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        Bukkit.getScheduler().runTask(plugin, () -> apply(p)); // gives the rod back if it was lost
+    }
+
+    /** No items: nothing can be dropped, so nothing can be given away. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        Player p = e.getPlayer();
+        if (noItems(p)) {
+            e.setCancelled(true);
+            Msg.err(p, "Seu cargo não pode dropar itens.");
+        } else if (has(p, Powers.KEEP_ROD) && plugin.adminItem().is(e.getItemDrop().getItemStack())) {
+            e.setCancelled(true);
+            Msg.err(p, "A vara do Painel Admin não pode ser largada.");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent e) {
+        if (e.getEntity() instanceof Player p && noItems(p)) e.setCancelled(true);
+    }
+
+    /** No items: no chests, ender chest, barrels, hoppers, villagers, horses or other people's containers. Plugin menus are not affected. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOpen(InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player p) || !noItems(p)) return;
+        Inventory inv = e.getInventory();
+        InventoryHolder holder = inv.getHolder();
+        boolean foreign = inv.getType() == InventoryType.ENDER_CHEST
+                || holder instanceof BlockState || holder instanceof DoubleChest
+                || (holder instanceof Entity && !(holder instanceof Player));
+        if (foreign) {
+            e.setCancelled(true);
+            Msg.err(p, "Seu cargo não pode abrir baús, ender chest nem comércio.");
+        }
+    }
+
+    /** Fixed rod: it stays in the player's own inventory (no chest, crafting grid, item frame or drop). */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !has(p, Powers.KEEP_ROD)) return;
+        AdminItem rod = plugin.adminItem();
+        boolean involved = rod.is(e.getCurrentItem()) || rod.is(e.getCursor())
+                || (e.getHotbarButton() >= 0 && rod.is(p.getInventory().getItem(e.getHotbarButton())))
+                || (e.getClick() == ClickType.SWAP_OFFHAND && rod.is(p.getInventory().getItemInOffHand()));
+        if (!involved) return;
+        Inventory clicked = e.getClickedInventory();
+        boolean otherOpen = e.getView().getTopInventory().getType() != InventoryType.CRAFTING;
+        if ((clicked != null && !clicked.equals(p.getInventory()))
+                || (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY && otherOpen)
+                || e.getClick() == ClickType.DROP || e.getClick() == ClickType.CONTROL_DROP
+                || e.getSlotType() == InventoryType.SlotType.OUTSIDE) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !has(p, Powers.KEEP_ROD)) return;
+        AdminItem rod = plugin.adminItem();
+        boolean involved = rod.is(e.getOldCursor());
+        for (var it : e.getNewItems().values()) involved |= rod.is(it);
+        if (!involved) return;
+        int top = e.getView().getTopInventory().getSize();
+        for (int raw : e.getRawSlots()) {
+            if (raw < top) {
+                e.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInteractEntity(PlayerInteractEntityEvent e) {
+        Player p = e.getPlayer();
+        if (!has(p, Powers.KEEP_ROD)) return;
+        var inv = p.getInventory();
+        if (plugin.adminItem().is(inv.getItemInMainHand()) || plugin.adminItem().is(inv.getItemInOffHand())) e.setCancelled(true); // item frames, armor stands
+    }
+
+    // ------------------------------------------------------------------ switching mode (no command needed: rod or panel)
+    /** Game modes this player can switch between: the rank's modes, or survival and spectator for admins without a rank. */
+    List<String> modesFor(Player p) {
+        Set<String> allowed = ranks().allowedModes(p.getUniqueId());
+        List<String> out = new ArrayList<>();
+        for (String m : Ranks.MODES) {
+            if (allowed == null ? (m.equals("survival") || m.equals("spectator")) : allowed.contains(m)) out.add(m);
+        }
+        return out;
+    }
+
+    boolean canSwitchMode(Player p) {
+        if (p.hasPermission(AdminItem.PERMISSION)) return true;
+        Rank r = ranks().rankOf(p.getUniqueId());
+        return r != null && !r.gamemodes().isEmpty();
+    }
+
+    /** Next game mode of the player's list (survival <-> spectator for the ready-made adm). Works with the rod, the panel or /modo. */
+    void switchMode(Player p) {
+        if (!canSwitchMode(p)) {
+            Msg.err(p, "Você não pode trocar de modo de jogo.");
+            return;
+        }
+        List<String> modes = modesFor(p);
+        if (modes.size() < 2) {
+            Msg.err(p, "Seu cargo só tem um modo de jogo.");
+            return;
+        }
+        String next = modes.get((modes.indexOf(p.getGameMode().name().toLowerCase(Locale.ROOT)) + 1) % modes.size());
+        GameMode gm = GameMode.valueOf(next.toUpperCase(Locale.ROOT));
+        boolean fromSpectator = p.getGameMode() == GameMode.SPECTATOR;
+        p.setGameMode(gm);
+        if (fromSpectator && (gm == GameMode.SURVIVAL || gm == GameMode.ADVENTURE)) unstick(p);
+        Msg.ok(p, "Modo de jogo: " + OwnerMenu.modeName(next) + ".");
+    }
+
+    /** Leaving spectator inside a wall would suffocate: put the player on top of the ground there. */
+    private void unstick(Player p) {
+        Location l = p.getLocation();
+        World w = l.getWorld();
+        if (w == null || w.getEnvironment() != World.Environment.NORMAL) return;
+        if (l.getBlock().isPassable() && l.clone().add(0, 1, 0).getBlock().isPassable()) return;
+        int y = w.getHighestBlockYAt(l);
+        p.teleportAsync(new Location(w, l.getX(), y + 1, l.getZ(), l.getYaw(), l.getPitch()));
     }
 
     /** Ranks limit which game modes a player can pick with /gamemode (owners and players without a rank are not limited). */

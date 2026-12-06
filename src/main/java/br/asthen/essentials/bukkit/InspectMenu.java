@@ -144,6 +144,10 @@ final class InspectMenu {
     // ------------------------------------------------------------------ taking
     /** The admin clicked a slot of the picture: move that whole stack from the player to the admin. Main thread only. */
     static void take(Plugin plugin, Player admin, Holder h, int viewSlot) {
+        if (plugin instanceof AsthenEssentials ae && ae.rankService().has(admin, br.asthen.essentials.core.Powers.NO_ITEMS)) {
+            Msg.err(admin, "Seu cargo só pode olhar: não pega itens de jogadores.");
+            return;
+        }
         Player t = Bukkit.getPlayer(h.target);
         if (t == null) {
             admin.closeInventory();
