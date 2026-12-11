@@ -202,6 +202,11 @@ public final class TestMain {
         check("tag codes", Names.validTag("§6OTG") && Names.validTag("&6O&cTG") && Names.validTag("OTG") && !Names.validTag("§6")
                 && !Names.validTag("TOOLONGX") && !Names.validTag("§6TOOLONGX") && !Names.validTag("a§"));
         check("tag plain/normalize", Names.plainTag(Names.normalizeTag("&6O&cTG")).equals("OTG") && Names.normalizeTag("&6OTG").equals("§6OTG"));
+        // Floodgate gives Bedrock players new UUID(0, xuid): each one still needs a team of their own
+        UUID one = new UUID(0L, 2535400000000001L), two = new UUID(0L, 2535400000000002L);
+        check("team per bedrock player", !Names.teamName(one).equals(Names.teamName(two)));
+        check("team names recognised", Names.isOwnTeam(Names.teamName(one)) && Names.isOwnTeam("ae000000000000")
+                && !Names.isOwnTeam("aeroporto") && !Names.isOwnTeam("admins"));
     }
 
     static void ranks(Path d) {
@@ -240,6 +245,7 @@ public final class TestMain {
                 && r.has(boss, Powers.PAINEL) && r.removeOwner(boss) == Ranks.Result.LAST_OWNER);
         check("ranks owner takes over rank", r.addOwner(ana) == Ranks.Result.OK && r.rankOf(ana).id().equals("dono")
                 && r.removeOwner(ana) == Ranks.Result.OK && r.rankOf(ana) == null);
+        check("ranks owner cannot get another rank", r.give(boss, "staff") == Ranks.Result.IS_OWNER && r.rankOf(boss).id().equals("dono"));
         r.give(bia, "staff");
         Ranks again = new Ranks(f);
         check("ranks persist", again.rankOf(bia).id().equals("staff") && again.isOwner(boss) && again.get("staff").priority() == 50

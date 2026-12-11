@@ -25,7 +25,7 @@ public final class Ranks {
     private static final Pattern ID = Pattern.compile("^[a-z0-9_]{2,16}$");
     private static final Pattern NODE = Pattern.compile("^[a-z0-9_.*-]{3,80}$");
 
-    public enum Result {OK, INVALID, EXISTS, NOT_FOUND, PROTECTED, LAST_OWNER, ALREADY}
+    public enum Result {OK, INVALID, EXISTS, NOT_FOUND, PROTECTED, LAST_OWNER, ALREADY, IS_OWNER}
 
     public record Rank(String id, String tag, int priority, Set<Powers> powers, Set<String> gamemodes,
                        int extraHomes, List<String> extraPerms) {
@@ -274,6 +274,7 @@ public final class Ranks {
         id = id == null ? "" : id.toLowerCase(Locale.ROOT);
         if (!ranks.containsKey(id)) return Result.NOT_FOUND;
         if (id.equals(OWNER_RANK)) return Result.PROTECTED;
+        if (owners.contains(player)) return Result.IS_OWNER; // an owner always shows DONO
         if (id.equals(holders.get(player))) return Result.ALREADY;
         holders.put(player, id);
         save();

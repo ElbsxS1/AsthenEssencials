@@ -114,6 +114,7 @@ final class RankService implements Listener {
 
     void applyAll() {
         for (Player p : Bukkit.getOnlinePlayers()) apply(p);
+        plugin.tags().refreshAll(); // the new tag shows at once
     }
 
     boolean has(Player p, Powers power) {
@@ -330,6 +331,7 @@ final class RankService implements Listener {
             case PROTECTED -> "O cargo DONO é protegido (só a tag pode mudar).";
             case LAST_OWNER -> "Não dá para remover o último dono.";
             case ALREADY -> "Já está assim.";
+            case IS_OWNER -> "Esse jogador é dono e sempre mostra a tag de dono. Para dar outro cargo, remova-o dos donos antes.";
         };
     }
 

@@ -266,17 +266,19 @@ final class OwnerMenu {
         String name = nameOf(target);
         Rank current = ranks().rankOf(target);
         List<Menu.Entry> e = new ArrayList<>();
+        boolean isOwner = ranks().isOwner(target);
         for (Rank r : ranks().list()) {
-            if (r.id().equals(Ranks.OWNER_RANK)) continue;
+            if (isOwner || r.id().equals(Ranks.OWNER_RANK)) continue;
             e.add(entry(p, r.id() + " [" + plain(r) + "]", Material.NAME_TAG, "Dar este cargo a " + name + ".", () ->
                     result(p, ranks().give(target, r.id()), () -> open(p))));
         }
-        if (current != null && !ranks().isOwner(target)) {
+        if (current != null && !isOwner) {
             e.add(entry(p, "Tirar o cargo", Material.RED_DYE, name + " tem o cargo " + current.id() + ".", () ->
                     result(p, ranks().take(target), () -> open(p))));
         }
         e.add(back(p, "Menu dos donos", () -> open(p)));
-        show(p, "Cargo de " + name, current == null ? "Sem cargo agora." : "Cargo atual: " + current.id(), e);
+        show(p, "Cargo de " + name, isOwner ? RankService.text(Result.IS_OWNER)
+                : current == null ? "Sem cargo agora." : "Cargo atual: " + current.id(), e);
     }
 
     // ------------------------------------------------------------------ owners

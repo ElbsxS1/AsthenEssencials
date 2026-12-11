@@ -133,12 +133,14 @@ final class NameTags implements Listener {
 
     // ------------------------------------------------------------------ player list
     void start() {
+        clearNameplates(); // teams left in the scoreboard by older versions or by a crash
         if (!enabled()) return;
         // clan changes (join, leave, new tag) show up within 5 seconds
         Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 20L, 100L);
     }
 
     void refreshAll() {
+        if (!enabled()) return;
         for (Player p : Bukkit.getOnlinePlayers()) refresh(p);
     }
 
@@ -173,7 +175,7 @@ final class NameTags implements Listener {
 
     // ------------------------------------------------------------------ tag above the head
     private static String teamName(Player p) {
-        return "ae" + p.getUniqueId().toString().replace("-", "").substring(0, 12);
+        return Names.teamName(p.getUniqueId());
     }
 
     /** The name over the head shows the scoreboard team prefix, for Java and Bedrock (Geyser). */
@@ -193,9 +195,8 @@ final class NameTags implements Listener {
 
     void clearNameplates() {
         var board = Bukkit.getScoreboardManager().getMainScoreboard();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            Team t = board.getTeam(teamName(p));
-            if (t != null) t.unregister();
+        for (Team t : List.copyOf(board.getTeams())) {
+            if (Names.isOwnTeam(t.getName())) t.unregister();
         }
     }
 

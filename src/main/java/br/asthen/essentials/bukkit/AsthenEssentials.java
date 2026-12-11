@@ -168,6 +168,10 @@ public final class AsthenEssentials extends JavaPlugin {
         return clans;
     }
 
+    NameTags tags() {
+        return tags;
+    }
+
     Ranks ranks() {
         return ranks;
     }
