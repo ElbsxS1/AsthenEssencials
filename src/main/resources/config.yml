@@ -6,6 +6,8 @@ menu-item:
 admin-item:
   material: BLAZE_ROD        # item do Painel Admin (pego com /adminitem; só funciona para quem tem asthenessentials.admin)
 
+chat-menu: true             # digitar !menu no chat abre o menu (igual ao /menu). Não aparece no chat para os outros
+
 worlds:
   allowed: [survival]        # mundos onde menu, homes e /tpa funcionam (o lobby fica de fora)
 
