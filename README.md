@@ -2,7 +2,7 @@
 
 Plugin **Paper 26.3** (Java 25): menu, homes, TPA, painel de administração e moderação. Independente do DiscordKitBridge e compatível com o LobbyGuard.
 
-## Menu — `/menu`
+## Menu — `/menu` ou `!menu`
 - **Java:** abre um menu de baú (os itens são botões; nada pode ser pego).
 - **Bedrock:** abre um formulário nativo (precisa do **Floodgate**; sem ele, o baú aparece também no Bedrock via Geyser).
   O título fica em negrito dourado e cada botão tem cor em negrito e um ícone do próprio Minecraft (cama, pérola do Ender,
